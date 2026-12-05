@@ -1,172 +1,110 @@
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
+    <meta charset="utf-8">
     <title>Jack Wilkie</title>
-
     <meta name="author" content="Jack Wilkie">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" type="text/css" href="stylesheet.css">
-    
+    <link rel="stylesheet" href="stylesheet.css">
   </head>
 
   <body>
-    <table style="width:100%;max-width:800px;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-      <tr style="padding:0px">
-        <td style="padding:0px">
-          <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-            <tr style="padding:0px">
-              <td style="padding:2.5%;width:63%;vertical-align:middle">
-                <p class="name" style="text-align: center;">
-                  Jack Wilkie
-                </p>
-                <p> I am concluding my PhD at the <a href="https://www.strath.ac.uk">University of Strathclyde</a>. My PhD research investigates the application of representation learning to a range of cybersecurity applications such as network intrusion detection and malware classification, with a special focus on contrastive learning, anomaly detection and open set recognition. Currently, I am researching out of distribution detection and the application of differential geometry.
-                </p>
-                <p style="text-align:center">
-                  <a href="mailto:jackwilkie78987@gmail.com">Email</a> &nbsp;/&nbsp;
-                  <a href="data/jackwilkie_cv.pdf">CV</a> &nbsp;/&nbsp;
-                  <a href="https://scholar.google.co.uk/citations?user=yptJEKAAAAAJ&hl=en&oi=ao">Scholar</a> &nbsp;/&nbsp;
-                  <a href="https://www.linkedin.com/in/jack-wilkie">LinkedIn</a> &nbsp;/&nbsp;
-                  <a href="https://github.com/jackwilkie/">Github</a>
-                </p>
-              </td>
-              <td style="padding:2.5%;width:37%;max-width:37%">
-                <a href="images/jackwilkie.jpg"><img style="width:100%;max-width:100%;object-fit: cover; border-radius: 50%;" alt="profile photo" src="images/jackwilkie.jpg" class="hoverZoomLink"></a>
-              </td>
-            </tr>
-          </tbody></table>
-          <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-              <tr>
-              <td style="padding:16px;width:100%;vertical-align:middle">
-                <h2>Research</h2>
-                <p>
-                  My work focuses on the application of representation learning to cybersecurity. I'm interested in extending my algorithms to a wider range of domains.
-                </p>
-                
-                <!-- CLOSR paper -->
-                <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-                  <tr>
-                    <td style="padding:16px;width:20%;vertical-align:middle">
-                      <a href="images/clad/architecture.pdf" target="_blank">
-                        <img src="images/clad/architecture.pdf" width="160">
-                      </a>
-                    </td>
-                    <td style="padding:8px;width:80%;vertical-align:middle">
-                        <span class="papertitle">A Novel Contrastive Loss for Zero-Day Network Intrusion Detection</span>
-                      <br>
-                      <strong>Jack Wilkie</strong>, Hanan Hindy, Craig Michie, Christos Tachtatzis, James Irvine, Robert Atkinson
-                      <br>
-                      <em>IEEE Transactions on Network Service and Management</em>
-                      <br>
-                      <a href="abstracts/closr.html" target="_blank">abstract</a> |
-                      <a href="https://ieeexplore.ieee.org/document/11340750" target="_blank">published paper</a> |
-                      <a href="papers/closr_main.pdf" target="_blank">accepted paper</a> |
-                      <a href="https://github.com/jackwilkie/CLOSR" target="_blank">github</a>
-                      <p>
-                        Machine learning has become a dominant paradigm in network intrusion detection, yet models remain vulnerable to Zero-Day attacks. While supervised approaches perform well on known attack classes, they often fail to generalize to previously unseen threats. Conversely, anomaly detection methods can detect novel attacks but typically suffer from unacceptably high false positive rates. This work introduces a novel contrastive loss function that enables generalization to zero-day attacks, despite being trained on known malicious classes. The result is improved performance in both closed-set and open-set evaluation.
-                      </p>
-                    </td>
-                  </tr>
-                </tbody></table>
+    <main class="home-page">
+      <header class="profile">
+        <h1>Jack Wilkie</h1>
+        <a class="portrait" href="images/jackwilkie.jpg">
+          <img src="images/jackwilkie.jpg" width="459" height="464" alt="Portrait of Jack Wilkie">
+        </a>
+        <p class="bio">I am concluding my PhD at the <a href="https://www.strath.ac.uk">University of Strathclyde</a>. My PhD research investigates the application of representation learning to a range of cybersecurity applications such as network intrusion detection and malware classification, with a special focus on contrastive learning, anomaly detection and open set recognition. Currently, I am researching out of distribution detection and the application of differential geometry.</p>
+        <nav class="profile-links link-list" aria-label="Contact and profiles">
+          <a href="mailto:jackwilkie78987@gmail.com">Email</a>
+          <a href="data/jackwilkie_cv.pdf">CV</a>
+          <a href="https://scholar.google.co.uk/citations?user=yptJEKAAAAAJ&amp;hl=en&amp;oi=ao">Scholar</a>
+          <a href="https://www.linkedin.com/in/jack-wilkie">LinkedIn</a>
+          <a href="https://github.com/jackwilkie/">Github</a>
+        </nav>
+      </header>
 
-                <!-- CLAN paper -->
-                <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-                  <tr>
-                    <td style="padding:16px;width:20%;vertical-align:middle">
-                      <a href="images/clan/comparison.pdf" target="_blank">
-                        <img src="images/clan/comparison.pdf" width="160">
-                      </a>
-                    </td>
-                    <td style="padding:8px;width:80%;vertical-align:middle">
-                        <span class="papertitle">Contrastive Self-Supervised Network Intrusion Detection using Augmented Negative Pairs</span>
-                      <br>
-                      <strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Robert Atkinson
-                      <br>
-                      <em>Proceedings of the IEEE Conference on Cyber Security and Resilience (CSR)</em>, 2025
-                      <br>
-                      <a href="abstracts/clan.html" target="_blank">abstract</a> |
-                      <a href="https://ieeexplore.ieee.org/document/11129979" target="_blank">published paper</a> |
-                      <a href="papers/clan_main.pdf" target="_blank">accepted paper</a> |
-                      <a href="https://github.com/jackwilkie/CLAN" target="_blank">github</a>
-                      <p>
-                        Traditional contrastive self-supervised learning can be viewed as learning a mixture of distributions where training samples are centroids and their augmented views are distribution samples. This work presents a modification which allows the model to learn a single coherent distribution of network benign traffic in embedded space allowing for better performance and more efficient inference.
-                      </p>
-                    </td>
-                  </tr>
-                </tbody></table>
-                
+      <section class="research">
+        <h2>Research</h2>
+        <p>My work focuses on the application of representation learning to cybersecurity. I'm interested in extending my algorithms to a wider range of domains.</p>
 
-                <!-- Malware paper -->
-                <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-                  <tr>
-                    <td style="padding:16px;width:20%;vertical-align:middle">
-                      <a href="images/malware/preprocessing.pdf" target="_blank">
-                        <img src="images/malware/preprocessing.pdf" width="160">
-                      </a>
-                    </td>
-                    <td style="padding:8px;width:80%;vertical-align:middle">
-                        <span class="papertitle">Signal Based Malware Classification using 1D CNNs</span>
-                      <br>
-                      <strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Robert Atkinson
-                      <br>
-                      <em>Springer Cybersecurity</em>
-                      <br>
-                      <a href="abstracts/oned_malware.html" target="_blank">abstract</a> |
-                      <a href="papers/1d_malware_published.pdf" target="_blank">published paper</a> |
-                      <a href="papers/1d_malware_classfication.pdf" target="_blank">accepted paper</a> |
-                      <a href="https://github.com/jackwilkie/Signal-Based-Malware-Classification" target="_blank">github</a>
-                      <p>
-                        Byteplot images are a widely used binary representation for applying computer vision techniques to malware classification. This work demonstrates that using 1D signal representations reduces information loss, resulting in improved classification performance. Additionally, a framework is proposed that adapts existing 2D image classifiers for use on 1D signal data, achieving state-of-the-art performance on the MalNet dataset.
-                      </p>
-                    </td>
-                  </tr>
-                </tbody></table>
-    
-                <!-- Triplet paper -->
-                <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-                  <tr>
-                    <td style="padding:16px;width:20%;vertical-align:middle">
-                      <a href="images/triplet/proposed_arch_16_font.png" target="_blank">
-                        <img src="images/triplet/proposed_arch_16_font.png" width="160">
-                      </a>
-                    </td>
-                    <td style="padding:8px;width:80%;vertical-align:middle">
-                        <span class="papertitle">Few-Shot Network Intrusion Detection using Online Triplet Mining</span>
-                      <br>
-                      <strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Miroslav Bures, Robert Atkinson
-                      <br>
-                      <em>MDPI Applied Sciences</em>
-                      <br>
-                      <a href="abstracts/few_shot_triplet.html" target="_blank">abstract</a> |
-                      <a href="papers/few_shot_triplet.pdf" target="_blank">published paper</a> |
-                      <a href="https://github.com/jackwilkie/few_shot_nids_triplet_mining" target="_blank">github</a>
-                      <p>
-                        This work proposes a few-shot network intrusion detection system that combines online triplet mining with a k-nearest neighbors (KNN) classifier. The model learns feature representations independent of the labels’ marginal distributions, enabling robust generalization from limited data. The KNN classifier then reintroduces class-specific structure, resulting in an effective detector with a low false-positive rate in few-shot scenarios.
-                      </p>
-                    </td>
-                  </tr>
-                </tbody></table>
-                
+        <article class="publication">
+          <header>
+            <h3>A Novel Contrastive Loss for Zero-Day Network Intrusion Detection</h3>
+            <p><strong>Jack Wilkie</strong>, Hanan Hindy, Craig Michie, Christos Tachtatzis, James Irvine, Robert Atkinson</p>
+            <p><em>IEEE Transactions on Network Service and Management</em></p>
+            <div class="link-list">
+              <a href="abstracts/closr.html" target="_blank" rel="noopener">abstract</a>
+              <a href="https://ieeexplore.ieee.org/document/11340750" target="_blank" rel="noopener">published paper</a>
+              <a href="papers/closr_main.pdf" target="_blank" rel="noopener">accepted paper</a>
+              <a href="https://github.com/jackwilkie/CLOSR" target="_blank" rel="noopener">github</a>
+            </div>
+          </header>
+          <a class="figure-link" href="images/clad/architecture.png" target="_blank" rel="noopener">
+            <img src="images/clad/architecture.png" width="1280" height="1070" alt="CLOSR architecture for anomaly detection and open set recognition">
+          </a>
+          <p class="summary">Machine learning has become a dominant paradigm in network intrusion detection, yet models remain vulnerable to Zero-Day attacks. While supervised approaches perform well on known attack classes, they often fail to generalize to previously unseen threats. Conversely, anomaly detection methods can detect novel attacks but typically suffer from unacceptably high false positive rates. This work introduces a novel contrastive loss function that enables generalization to zero-day attacks, despite being trained on known malicious classes. The result is improved performance in both closed-set and open-set evaluation.</p>
+        </article>
 
+        <article class="publication">
+          <header>
+            <h3>Contrastive Self-Supervised Network Intrusion Detection using Augmented Negative Pairs</h3>
+            <p><strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Robert Atkinson</p>
+            <p><em>Proceedings of the IEEE Conference on Cyber Security and Resilience (CSR)</em>, 2025</p>
+            <div class="link-list">
+              <a href="abstracts/clan.html" target="_blank" rel="noopener">abstract</a>
+              <a href="https://ieeexplore.ieee.org/document/11129979" target="_blank" rel="noopener">published paper</a>
+              <a href="papers/clan_main.pdf" target="_blank" rel="noopener">accepted paper</a>
+              <a href="https://github.com/jackwilkie/CLAN" target="_blank" rel="noopener">github</a>
+            </div>
+          </header>
+          <a class="figure-link" href="images/clan/comparison.png" target="_blank" rel="noopener">
+            <img src="images/clan/comparison.png" width="1280" height="554" loading="lazy" alt="Comparison of one benign traffic cluster learned by CLAN with multiple clusters learned by existing self-supervised methods">
+          </a>
+          <p class="summary">Traditional contrastive self-supervised learning can be viewed as learning a mixture of distributions where training samples are centroids and their augmented views are distribution samples. This work presents a modification which allows the model to learn a single coherent distribution of network benign traffic in embedded space allowing for better performance and more efficient inference.</p>
+        </article>
 
-              </td>
-            </tr>
-          </tbody></table>
-          
-          <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
-            <tr>
-              <td style="padding:0px">
-                <br>
-                <p style="text-align:right;font-size:small;">
-                  Design adapted from source code available <a href="https://github.com/jonbarron/jonbarron_website">here</a>.
-                </p>
-              </td>
-            </tr>
-          </tbody></table>
-        </td>
-      </tr>
-    </table>
+        <article class="publication">
+          <header>
+            <h3>Signal Based Malware Classification using 1D CNNs</h3>
+            <p><strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Robert Atkinson</p>
+            <p><em>Springer Cybersecurity</em></p>
+            <div class="link-list">
+              <a href="abstracts/oned_malware.html" target="_blank" rel="noopener">abstract</a>
+              <a href="papers/1d_malware_published.pdf" target="_blank" rel="noopener">published paper</a>
+              <a href="papers/1d_malware_classfication.pdf" target="_blank" rel="noopener">accepted paper</a>
+              <a href="https://github.com/jackwilkie/Signal-Based-Malware-Classification" target="_blank" rel="noopener">github</a>
+            </div>
+          </header>
+          <a class="figure-link" href="images/malware/preprocessing.png" target="_blank" rel="noopener">
+            <img src="images/malware/preprocessing.png" width="1280" height="606" loading="lazy" alt="Preprocessing paths for converting a malware binary into a 2D image or a 1D signal">
+          </a>
+          <p class="summary">Byteplot images are a widely used binary representation for applying computer vision techniques to malware classification. This work demonstrates that using 1D signal representations reduces information loss, resulting in improved classification performance. Additionally, a framework is proposed that adapts existing 2D image classifiers for use on 1D signal data, achieving state-of-the-art performance on the MalNet dataset.</p>
+        </article>
+
+        <article class="publication">
+          <header>
+            <h3>Few-Shot Network Intrusion Detection using Online Triplet Mining</h3>
+            <p><strong>Jack Wilkie</strong>, Hanan Hindy, Christos Tachtatzis, Miroslav Bures, Robert Atkinson</p>
+            <p><em>MDPI Applied Sciences</em></p>
+            <div class="link-list">
+              <a href="abstracts/few_shot_triplet.html" target="_blank" rel="noopener">abstract</a>
+              <a href="papers/few_shot_triplet.pdf" target="_blank" rel="noopener">published paper</a>
+              <a href="https://github.com/jackwilkie/few_shot_nids_triplet_mining" target="_blank" rel="noopener">github</a>
+            </div>
+          </header>
+          <a class="figure-link" href="images/triplet/proposed_arch_16_font.png" target="_blank" rel="noopener">
+            <img src="images/triplet/proposed_arch_16_font.png" width="1691" height="386" loading="lazy" alt="Triplet network architecture showing online triplet mining and distance calculations">
+          </a>
+          <p class="summary">This work proposes a few-shot network intrusion detection system that combines online triplet mining with a k-nearest neighbors (KNN) classifier. The model learns feature representations independent of the labels’ marginal distributions, enabling robust generalization from limited data. The KNN classifier then reintroduces class-specific structure, resulting in an effective detector with a low false-positive rate in few-shot scenarios.</p>
+        </article>
+      </section>
+
+      <footer>
+        <p>Design adapted from source code available <a href="https://github.com/jonbarron/jonbarron_website">here</a>.</p>
+      </footer>
+    </main>
   </body>
 </html>
