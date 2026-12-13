@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta name="feed-origin" content="https://c6cuql4zwzfdd57frwwnzj6yxa0avteu.lambda-url.eu-west-3.on.aws">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6iZfgfzvaZ/NEuhRe5Pdl44pHiliWb2Q8odkggkAVSo='; style-src 'unsafe-inline'; connect-src https://c6cuql4zwzfdd57frwwnzj6yxa0avteu.lambda-url.eu-west-3.on.aws; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="feed-origin" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UDwR7lxNDDbeoCpTYxaP1xIArSX2rltg89mxgORpZu4='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com; img-src data:; base-uri 'none'; form-action 'none'">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
   <style>:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#192339;background:#f5f6fa;font-size:14px;line-height:1.45;--line:#e3e6ef;--grey:#66738b;--ink:#192339;--accent:#5846cc;--mint:#098569;--shade:#f0edff}
@@ -473,7 +473,8 @@ async function refresh(){
    }
    $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
    lastPoll=Date.now();$('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-   if(data||!page.innerHTML)await getVisible();else render();
+   // A prior detail fetch may have failed even if the index is unchanged.
+   await getVisible();
  }catch(err){
    if(id===generation){
      if($('board').hidden&&gated)lock('The private feed is unavailable. Please try again.');
@@ -551,7 +552,7 @@ document.addEventListener('pointermove',e=>{
  tip.style.top=Math.max(5,e.clientY-tip.offsetHeight-12)+'px';},{passive:true});
 $('signIn').addEventListener('submit',e=>{
  e.preventDefault();
- if(!/^https:\/\/[a-z0-9]+\.lambda-url\.eu-west-3\.on\.aws$/.test(origin))return lock('Invalid API configuration.');
+ if(!/^https:\/\/[a-z0-9]+\.execute-api\.eu-west-3\.amazonaws\.com$/.test(origin))return lock('Invalid API configuration.');
  authorization='Basic '+btoa(String.fromCharCode(...new TextEncoder().encode('sep:'+$('password').value)));
  $('password').value='';$('gate-error').textContent='';$('signIn').querySelector('button').disabled=true;
  refresh();
