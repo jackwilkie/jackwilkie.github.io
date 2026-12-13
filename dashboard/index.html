@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="feed-origin" content="https://c6cuql4zwzfdd57frwwnzj6yxa0avteu.lambda-url.eu-west-3.on.aws">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6iZfgfzvaZ/NEuhRe5Pdl44pHiliWb2Q8odkggkAVSo='; style-src 'unsafe-inline'; connect-src https://c6cuql4zwzfdd57frwwnzj6yxa0avteu.lambda-url.eu-west-3.on.aws; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>SEP · Experiment dashboard</title>
+  <link rel="icon" href="data:,">
+  <style>:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#192339;background:#f5f6fa;font-size:14px;line-height:1.45;--line:#e3e6ef;--grey:#66738b;--ink:#192339;--accent:#5846cc;--mint:#098569;--shade:#f0edff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}body,h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button,input,select,.field{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:white;border:1px solid #dce0eb;border-radius:8px;padding:0 12px;min-height:36px;font-size:13px;font-weight:550;white-space:nowrap}
+button,select{transition:background .15s,border-color .15s}
+button:hover,select:hover{border-color:#b5b4da;background:#f6f6fe}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b7affa;outline-offset:2px}
+button.primary{color:white;background:var(--accent);border-color:transparent}button.primary:hover{background:#4634b7}
+input{min-width:0;font-weight:400}input::placeholder{color:#8590a4}
+svg{display:block;flex-shrink:0}
+.wrap{width:min(1220px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top,.top-actions,.brand,.flex,.row,nav,.actions,.seg,.metricline,.pill,.label,.chart-labels{display:flex;align-items:center}
+.top{height:68px;gap:44px}
+.brand{gap:10px;font-size:21px;font-weight:750;letter-spacing:-.75px}
+#logo{padding-right:36px;border-right:1px solid var(--line)}
+nav{height:100%;gap:26px}nav button{color:var(--grey);border:0;border-radius:0;font-weight:550;height:100%;padding:0 2px;position:relative;background:none}
+nav button.active{color:var(--accent)}nav button.active:after{content:"";background:var(--accent);height:3px;position:absolute;inset:auto 0 -1px;border-radius:3px 3px 0 0}
+nav button:hover{background:none;color:var(--accent)}
+.top-actions{gap:10px;margin-left:auto}.top-actions button,.icon{padding:0;width:34px;min-height:34px;color:#566178}
+#stamp{font-size:12px;color:var(--grey);margin-right:6px}
+main{padding:32px 0 70px}
+h1,h2,h3{font-weight:650;line-height:1.23}
+h1{font-size:28px;letter-spacing:-1.05px}h2{font-size:18px;letter-spacing:-.45px}h3{font-size:15px;letter-spacing:-.2px}
+p,small,.muted,.metricname,.chart-labels,dt{color:var(--grey)}
+p{font-size:13px;margin-top:6px}small,.metricname,.chart-labels,dt{font-size:12px}
+.row,.chart-labels{justify-content:space-between;gap:12px}
+.actions,.flex{gap:10px}.actions{flex-wrap:wrap}
+.heading{margin-bottom:24px}
+.pill{border-radius:6px;background:#f1f3f8;color:#627088;font-size:11.5px;font-weight:550;gap:6px;padding:4px 9px;white-space:nowrap;max-width:max-content}
+.pill:before,.dot{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.training,.evaluating{color:#167e64;background:#e6f8ef}.training:before,.evaluating:before{background:#13aa80}
+.trained,.complete{color:#4554ae;background:#eff1ff}
+.failed{color:#a83f44;background:#fff1ef}.queued{color:#955c1d;background:#fff5e1}
+.surface{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 4px #18203d03}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:14px 0 30px}
+.card{padding:20px 22px 16px;min-width:0;position:relative}
+.card .cardtitle{gap:7px;min-width:0}.card h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.badge{border-radius:9px;color:var(--series);background:color-mix(in srgb,var(--series) 9%,white);display:grid;flex-shrink:0;place-items:center;height:38px;width:38px}
+.card-name{min-width:0;flex:1}.link{border:none;background:none;padding:0;min-height:0;max-width:100%;font-size:inherit;text-align:left;white-space:normal;display:block;color:inherit;font-weight:inherit}
+.link:hover{color:var(--accent);background:none}
+.eyebrow{font-size:11px;color:var(--grey);font-weight:600;letter-spacing:.7px;text-transform:uppercase}
+.metricline{justify-content:space-between;gap:10px;margin:20px 0 7px}
+.metricline strong,.number{display:block;font-size:21px;letter-spacing:-.6px;font-weight:630;line-height:1.45;font-variant-numeric:tabular-nums}
+.metricline strong span{color:var(--grey);font-size:14px;letter-spacing:0;font-weight:400}
+.plot{width:100%;height:96px;position:relative;margin:10px 0 5px;cursor:crosshair}
+.plot svg{width:100%;height:100%;overflow:visible}
+.plot.large{height:215px;margin-top:22px}.chart-labels{font-size:11px}
+.plot:after{content:"";top:0;bottom:0;position:absolute;left:var(--cursor);width:1px;border-left:1px dashed #9facc4;display:none}.plot:hover:after{display:block}
+#tip{position:fixed;z-index:10;max-width:260px;pointer-events:none;background:#17223a;padding:9px 12px;border-radius:8px;color:white;font-size:12px;box-shadow:0 5px 20px #12244822}
+.track{background:#eceff5;height:5px;border-radius:4px;overflow:hidden;margin:5px 0}.track span{display:block;height:100%;background:var(--series,var(--accent));border-radius:4px}
+.progress{padding:15px 0 0;border-top:1px solid #edf0f5;margin-top:14px;font-size:12px}.progress .track{flex:auto;margin:0 6px}
+.section{margin:0 0 12px}
+.table-head{padding:17px 20px;gap:14px;flex-wrap:wrap}
+.counter{background:#eff1f6;color:#667089;font-size:12px;padding:2px 7px;border-radius:6px;font-weight:550}
+.tablewrap{overflow:auto;border-radius:0 0 14px 14px}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+th,td{padding:13px 14px;border-top:1px solid #eceef4}
+th{background:#f8f9fc;color:#657089;font-size:12px;font-weight:550}
+th:first-child,td:first-child{padding-left:20px;text-align:left}
+th:last-child,td:last-child{padding-right:20px}
+td.text,th.text{text-align:left}td.check,th.check{width:26px;padding-right:0;vertical-align:middle}
+tbody tr:hover{background:#fafaff}.clickable{cursor:pointer}.chosen{background:#faf9ff}
+th button{border:0;background:none;min-height:0;display:inline-flex;padding:0;font-size:12px;gap:4px;border-radius:3px}
+input[type=checkbox]{min-height:0;width:15px;height:15px;vertical-align:middle;accent-color:var(--accent);cursor:pointer;padding:0;margin:0}
+.runname{font-weight:600;max-width:min(31vw,365px);text-overflow:ellipsis;overflow:hidden;color:#202945;white-space:nowrap}
+td small{display:block;margin-top:2px;font-size:11.5px}
+td .track{min-width:72px;margin-top:6px}.dim{color:#939db0}
+.field{gap:7px;color:#838da1;max-width:220px}.field input{padding:0;min-height:32px;outline:0;border:0;color:var(--ink);width:146px}
+.field:focus-within{border-color:#968cee}.seg{background:#e9ecf4;padding:3px;border-radius:9px;gap:1px}
+.seg button{background:transparent;border:0;min-height:29px;color:var(--grey);font-size:12px;padding:0 11px;border-radius:6px}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px #141a3820}
+.foot{padding:14px 20px;font-size:12px;color:var(--grey);border-top:1px solid var(--line)}
+.foot button{min-height:30px}
+#gate,#loading{min-height:100svh;display:grid;place-items:center;padding:24px}
+#gate{background:radial-gradient(ellipse at top,#eae8fc 0%,transparent 68%),#f7f8fc}
+#gate form{width:min(100%,392px);padding:34px;box-shadow:0 14px 48px #2920530c}
+#gate h1{font-size:24px;margin:30px 0 8px}
+#gate label{display:block;margin:24px 0 6px;font-size:13px;font-weight:550}
+#gate input,#gate button{width:100%;min-height:42px}#gate button{margin-top:14px}
+#gate-error:not(:empty),#notice:not(:empty){color:#9f3929;margin:14px 0;font-size:13px}
+#notice:not(:empty){background:#fff6ee;border-radius:8px;padding:10px}
+dialog{color:var(--ink);margin:0 0 0 auto;border:0;width:min(600px,100vw);max-width:100vw;height:100dvh;max-height:none;padding:28px;box-shadow:-12px 0 80px #1c204426}
+dialog::backdrop{background:#151b3559}body:has(dialog[open]){overflow:hidden}dialog h1{font-size:22px;margin:22px 0 4px;overflow-wrap:anywhere}
+dialog h3{margin:24px 0 12px}.break{overflow-wrap:anywhere}
+dl{margin:8px 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dl div{min-width:0;border:1px solid var(--line);border-radius:9px;padding:11px 13px}dd{margin:3px 0 0;font-size:16px;overflow-wrap:anywhere;font-weight:600}
+.block{padding:22px;margin:18px 0}
+.empty{padding:30px 18px;text-align:center;color:var(--grey)}
+summary{cursor:pointer;font-weight:550;margin-top:15px}
+.choices{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.choices button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal;text-align:left}
+.bar{display:grid;grid-template-columns:minmax(100px,240px) 1fr 70px;gap:16px;align-items:center;margin:16px 0;font-size:13px}
+.bar .track{height:14px}.bar strong{text-align:right}
+.paper{margin-top:15px}.paper td strong{font-weight:600}.paper .foot{line-height:1.65}
+@media(max-width:860px){.top{gap:22px}#logo{padding-right:18px}nav{gap:16px}#stamp{display:none}.cards{gap:12px}.card{padding:16px}.metricline strong{font-size:18px}.metricline strong span{font-size:12px}.wrap{width:94%}.metricname{font-size:11px}.card h2{font-size:16px}}
+@media(max-width:700px){.top{height:auto;display:grid;grid-template-columns:auto auto;padding-top:14px;gap:10px}.top-actions{grid-area:1/2}#stamp{display:inline}#logo{border:0}nav{grid-column:span 2;height:40px;justify-content:space-between}.cards{grid-template-columns:1fr}.wrap{width:92%}main{padding-top:20px}.heading{align-items:flex-start;flex-wrap:wrap;gap:14px}h1{font-size:24px}.table-head{padding:16px}.table-head .actions{width:100%}.field{max-width:none;flex:1}.field input{width:100%}.runname{max-width:205px}.metricline strong{font-size:20px}.metricline{margin-top:14px}.plot{height:78px}.block{padding:16px}.block>.row,.section,.foot{flex-wrap:wrap}.bar{grid-template-columns:110px 1fr 64px;gap:8px}.seg button{font-size:11px;padding:0 8px}.cardtitle .badge{width:32px;height:32px}dialog{padding:18px}select{max-width:100%}#gate form{padding:26px}}
+
+@media(max-width:520px){
+.card .row:first-child>.flex:last-child>.icon{display:none}
+.card .row:first-child>.flex:last-child{position:absolute;right:14px;top:16px}
+.card .cardtitle{width:100%;padding-right:75px}
+.card .cardtitle small{font-size:11px;display:block;white-space:nowrap}
+.card .cardtitle h2{font-size:15px}
+.card .cardtitle button{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.metricline strong{font-size:18px}
+}
+</style>
+  
+</head>
+<body>
+  <template id="brand"><span class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#5846cc" rx="9"/><g stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="m6 12 10-6 10 6-10 6Z"/><path d="m6 17 10 6 10-6" opacity=".8"/><path d="m6 22 10 6 10-6" opacity=".55"/></g></svg>SEP</span></template>
+  <section id="gate" hidden>
+    <form id="signIn" class="surface">
+      <div id="gate-brand"></div><h1>Research dashboard</h1>
+      <p>Sign in to view private experiments and results.</p>
+      <input type="text" autocomplete="username" value="sep" hidden>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="256">
+      <button class="primary" type="submit">Sign in</button><div id="gate-error" role="alert"></div>
+    </form>
+  </section>
+  <div id="board" hidden>
+    <header><div class="wrap top">
+      <div id="logo"></div>
+      <nav aria-label="Workspace">
+        <button data-tab="runs">Runs</button>
+        <button data-tab="compare">Compare</button>
+        <button data-tab="paper">Paper tables</button>
+      </nav>
+      <div class="top-actions"><span id="stamp"></span><button id="refresh" title="Refresh" aria-label="Refresh"></button><button id="logout" title="Lock dashboard" aria-label="Lock dashboard"></button></div>
+    </div></header>
+    <main class="wrap"><div role="status" id="notice"></div><div id="page"></div></main>
+  </div>
+  <div id="loading" role="status">Loading experiments…</div>
+  <dialog id="drawer" aria-label="Run details"></dialog>
+  <div id="tip" hidden></div>
+<script>"use strict";
+(() => {
+const $=id=>document.getElementById(id), page=$('page'), drawer=$('drawer');
+const remote=document.querySelector('meta[name="feed-origin"]').content;
+const origin=remote || location.origin;
+const gated=Boolean(remote);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons={
+ runs:'M3 12h4l3-8 4 16 3-8h4',compare:'M4 20V9m6 11V4m6 16v-8m5 8H2',
+ paper:'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
+ refresh:'M20 5v6h-6M19 10a7.5 7.5 0 1 0-.6 6',lock:'M6 10h12v11H6zM9 10V7a3 3 0 0 1 6 0v3',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',search:'M18 18l4 4M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
+ arrow:'M6 18 18 6M6 6h12v12',close:'M5 5l14 14M5 19 19 5',sort:'M8 19V5L4 9M16 5v14l4-4',
+ shape:'m12 2 10 5v10l-10 5L2 17V7Zm0 20V12L2 7m10 5L22 7M7 4.5l10 5',
+ layers:'m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5',
+};
+const icon=(k,size=16)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`;
+for(const id of ['logo','gate-brand']) $(id).append($('brand').content.cloneNode(true));
+for(const b of document.querySelectorAll('nav button')) b.insertAdjacentHTML('afterbegin',icon(b.dataset.tab,17));
+$('logout').innerHTML=icon('lock'); $('refresh').innerHTML=icon('refresh'); $('logout').hidden=!gated;
+const colors=['#6953de','#0d9985','#d87637','#2673c8','#bc5482','#697388'];
+const names={
+ loss:'Training loss',online_top1:'Online top-1',online_top5:'Online top-5',online_rotation:'Online rotation R²',invariant_top1:'Invariant top-1',pose_top1:'Pose top-1',pose_rotation:'Pose rotation R²',
+ backbone_classification_top1:'Backbone top-1',backbone_classification_top5:'Backbone top-5',saved_classifier_top1:'Saved top-1',saved_classifier_top5:'Saved top-5',
+ backbone_rotation:'Rotation R²',backbone_object_translation:'Translation R²',backbone_base_translation:'Base translation R²',backbone_hue_combined:'Hue R²',
+ projector_rotation:'Projector rotation R²',projector_object_translation:'Projector translation R²',
+ retrieval_val_mrr:'Val MRR',retrieval_val_hits_at_1:'Hits@1',retrieval_val_hits_at_5:'Hits@5',retrieval_train_mrr:'Train MRR',retrieval_train_hits_at_1:'Train Hits@1',retrieval_train_hits_at_5:'Train Hits@5',
+ direct_rotation_geodesic_median_deg:'Median angle',direct_translation:'Direct translation R²',direct_translation_mse:'Translation MSE',
+ 'retrieval_val-val_rotation_pre':'Rotation PRE','retrieval_val-val_translation_pre':'Translation PRE'
+};
+const label=k=>names[k]||k.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+const pct=k=>/hits_at_|_top[15]$|accuracy_within_/.test(k);
+const scale=k=>/hits_at_|^(online|invariant|pose)_top/.test(k)?100:1;
+const unit=k=>pct(k)?'%':k.endsWith('_deg')?'°':'';
+const num=(n,k)=>Number.isFinite(n)?(n*scale(k)).toFixed(unit(k)?2:3)+unit(k):'—';
+const clean=x=>String(x||'').replaceAll('_',' ').replaceAll('-',' ').replace(/\s+/g,' ').trim();
+const key=r=>r.source+'/'+r.run_id;
+function title(r){
+ const id=r.run_id;
+ if(r.display_name)return r.display_name;
+ if(id.includes('dual-pool'))return 'Dual learned pooling';
+ if(id.includes('global-pose-only'))return 'Pose only';
+ if(id.includes('global-pose-gram'))return 'Single matrix · Gram';
+ if(r.plan_id?.startsWith('X-J-rot-only'))return 'SEP · rotation decoder';
+ if(r.plan_id?.startsWith('J-SEP-s'))return 'SEP · joint';
+ if(r.plan_id?.startsWith('X-J-wide-s'))return 'SEP · wide pose';
+ if(r.plan_id)return r.plan_id;
+ return clean(id.replace(/_s\d+(-[a-f0-9]{10})?$/,'')).replace(/^./,s=>s.toUpperCase());
+}
+const dataset=r=>({'3dieb-t':'3DIEBench-T','3diebench':'3DIEBench'}[r.metadata?.dataset]||r.metadata?.dataset||'');
+const src=r=>r.source==='arran'?'Arran':'AWS Paris';
+const subtitle=r=>[src(r),dataset(r),r.metadata?.seed!=null?'Seed '+r.metadata.seed:''].filter(Boolean).join(' · ');
+const trained=r=>r.progress.target>0&&r.progress.epoch>=r.progress.target;
+const live=r=>['training','evaluating','queued'].includes(r.status);
+const fresh=r=>Date.now()-Date.parse(r.updated_at)<15*60*1000;
+function state(r){
+ if(live(r)&&!fresh(r))return 'stale';
+ return r.status==='partial'&&trained(r)?'trained':r.status;
+}
+const active=r=>live(r)&&fresh(r);
+const pill=r=>`<span class="pill ${esc(state(r))}">${esc(({training:'Training',queued:'Queued',evaluating:'Evaluating',partial:'Partial',failed:'Failed',trained:'Trained',complete:'Complete',stale:'Stale'})[state(r)]||'Unknown')}</span>`;
+const metric=(label,val)=>`<div><span class="metricname">${label}</span><strong>${val}</strong></div>`;
+const track=(fraction,c)=>`<div class="track"><span style="width:${Math.min(100,Math.max(0,100*fraction))}%;--series:${c}"></span></div>`;
+const btn=(act,body,extra='')=>`<button data-act="${act}" ${extra}>${body}</button>`;
+const opt=(value,text,selected)=>`<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(text)}</option>`;
+const switcher=(act,options,value)=>`<div class="seg">${Object.entries(options).map(([k,v])=>btn(act,esc(v),`data-value="${esc(k)}" class="${value===k?'active':''}"`)).join('')}</div>`;
+const combo=(id,choices,value)=>`<select aria-label="${id}" id="${id}">${choices.map(k=>opt(k,label(k),value)).join('')}</select>`;
+const noResults=message=>`<div class="empty">${esc(message)}</div>`;
+const percentDone=r=>r.progress.target?Math.min(1,r.progress.epoch/r.progress.target):0;
+const nice=n=>Number.isFinite(n)?n.toLocaleString('en-GB'):'—';
+const fmtTime=s=>new Date(s).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
+const eta=r=>{
+ const p=r.progress;if(!p.seconds_per_epoch||!p.target||state(r)!=='training')return '';
+ const h=Math.round(Math.max(0,p.target-p.epoch)*p.seconds_per_epoch/3600);
+ return h>24?`~${Math.floor(h/24)}d ${h%24}h left`:h===0?'Under 1h left':`~${h}h left`;
+};
+const cols=['backbone_classification_top1','retrieval_val_mrr','retrieval_val_hits_at_1','direct_rotation_geodesic_median_deg'];
+let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='backbone',lastPoll=0,busy=false,generation=0;
+const chosen=new Set(),cache=new Map(),plots=new Map();
+const lookup=id=>rows.find(r=>key(r)===id);
+const extras=r=>cache.get(key(r))?.revision===r.revision?cache.get(key(r)):null;
+const pick=id=>chosen.has(id)?chosen.delete(id):chosen.add(id);
+const pageSize=15;
+function linePlot(series,k,large=false){
+ const lines=series.map(([r,c])=>({c,name:title(r),xy:(extras(r)?.history||[]).filter(v=>Number.isFinite(v[k])).map(v=>[v.epoch,v[k]])})).filter(a=>a.xy.length>1);
+ if(!lines.length)return noResults('No epoch series recorded for this metric.');
+ const xs=lines.flatMap(a=>a.xy.map(v=>v[0])),ys=lines.flatMap(a=>a.xy.map(v=>v[1]));
+ const lo=Math.min(...xs),hi=Math.max(...xs),min=Math.min(...ys),max=Math.max(...ys),span=(max-min)||1;
+ const id='chart'+plots.size;plots.set(id,{lines,k,lo,hi});
+ const x=t=>(t-lo)/Math.max(1,hi-lo)*1000,y=v=>95-90*(v-min)/span;
+ let paths=lines.map(({xy,c},i)=>{
+   const pts=xy.map(([t,v])=>x(t).toFixed(1)+' '+y(v).toFixed(2)),p='M'+pts.join('L');
+   const area=lines.length>1?'':`<defs><linearGradient id="${id}g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".20"/><stop offset="1" stop-color="${c}" stop-opacity=".02"/></linearGradient></defs><path d="${p}L${x(xy.at(-1)[0])} 100L${x(xy[0][0])} 100Z" fill="url(#${id}g)"/>`;
+   return area+`<path d="${p}" stroke="${c}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-width="1.8" fill="none"/>`;
+ }).join('');
+ return `<div class="plot ${large?'large':''}" data-plot="${id}"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="${esc(label(k))} from epoch ${lo} to ${hi}"><path d="M0 5H1000M0 50H1000M0 95H1000" fill="none" stroke="#e8eaf2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${paths}</svg></div><div class="chart-labels"><span>Epoch ${nice(lo)}</span><span>${num(min,k)} – ${num(max,k)}</span><span>${nice(hi)}</span></div>`;
+}
+function card(r,i){
+ const c=colors[i%6],p=r.progress,v=r.latest||{},f=percentDone(r);
+ return `<article class="surface card" style="--series:${c}"><div class="row">
+ <div class="flex cardtitle"><div class="badge">${icon(i%2?'shape':'layers',21)}</div>
+ <div class="card-name"><h2><button class="link" data-open="${key(r)}">${esc(title(r))}</button></h2><small>${esc(subtitle(r))}</small></div></div>
+ <div class="flex">${pill(r)}<button class="icon" aria-label="Open run" data-open="${key(r)}">${icon('arrow')}</button></div></div>
+ <div class="metricline">${metric('Epoch',nice(p.epoch)+` <span>/ ${nice(p.target)}</span>`)}${metric('Loss',num(v.loss,'loss'))}${metric('Online top-1',num(v.online_top1,'online_top1'))}${metric('Rotation R²',num(v.online_rotation,'online_rotation'))}</div>
+ ${linePlot([[r,c]],trend)}
+ <div class="row progress"><b>${(100*f).toFixed(1)}%</b>${track(f,c)}<span class="muted">${esc(eta(r)||fmtTime(r.updated_at))}</span></div></article>`;
+}
+function ordered(){
+ const scored=r=>Object.keys(r.summary).length>0;
+ const weight=r=>active(r)?5:r.plan_id==='J-SEP-s0'?4:trained(r)&&scored(r)?3:trained(r)?2:1;
+ return rows.filter(r=>(filter==='all'||(filter==='active'?active(r):filter==='trained'?trained(r):filter==='results'?scored(r):!trained(r)&&!active(r)))&&(source==='all'||r.source===source)
+ &&[title(r),r.plan_id,r.run_id,r.metadata?.model,subtitle(r)].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>{
+   const get=r=>sort==='default'?weight(r):sort==='name'?title(r):sort==='epoch'?r.progress.epoch:sort==='updated'?Date.parse(r.updated_at):r.summary[sort];
+   const x=get(a),y=get(b);
+   if(x==null||y==null)return (x==null)-(y==null);
+   return (desc?-1:1)*(typeof x==='string'?x.localeCompare(y):x-y)||Date.parse(b.updated_at)-Date.parse(a.updated_at)||key(a).localeCompare(key(b));
+ });
+}
+function runTable(){
+ const list=ordered();
+ const th=(id,name)=>`<th class="${id==='name'?'text':''}">${btn('sort',esc(name)+(sort===id?(desc?' ↓':' ↑'):icon('sort',12)),`data-value="${id}"`)}</th>`;
+ const line=r=>`<tr class="clickable ${chosen.has(key(r))?'chosen':''}" data-open="${key(r)}">
+ <td class="check"><input type="checkbox" data-select="${key(r)}" aria-label="Select ${esc(title(r))}" ${chosen.has(key(r))?'checked':''}></td>
+ <td class="text"><button class="link runname" title="${esc(r.run_id)}">${esc(title(r))}</button><small>${esc(subtitle(r))}</small></td>
+ <td class="text">${pill(r)}</td><td>${nice(r.progress.epoch)} <span class="dim">/ ${nice(r.progress.target)}</span></td>
+ ${cols.map(k=>`<td class="${r.summary[k]==null?'dim':''}">${num(r.summary[k],k)}</td>`).join('')}<td>${icon('arrow',14)}</td></tr>`;
+ return `<div class="tablewrap"><table><thead><tr><th class="check"></th>${th('name','Experiment')}<th class="text">Status</th>${th('epoch','Epoch')}${cols.map(k=>th(k,label(k))).join('')}<th></th></tr></thead><tbody>${list.slice(offset,offset+pageSize).map(line).join('')}</tbody></table></div>
+ ${list.length?'':noResults('No runs match the current filters.')}
+ <div class="row foot"><span>${list.length?offset+1:0}–${Math.min(offset+pageSize,list.length)} of ${list.length} runs</span>
+ <div class="flex">${chosen.size?btn('compare',`Compare (${chosen.size})`,'class="primary"'):''}${btn('prev','Previous',offset?'':'disabled')}${btn('next','Next',offset+pageSize<list.length?'':'disabled')}</div></div>`;
+}
+function runPage(){
+ const activeRows=rows.filter(active);
+ const count=rows.filter(trained).length;
+ return `<div class="row heading"><div><h1>Experiment runs</h1><p>${rows.length} runs across Arran and AWS Paris · ${count} finished training</p></div>
+ <div class="actions">${btn('csv',icon('download')+'Export CSV')}${btn('compare',icon('compare')+'Compare runs','class="primary"')}</div></div>
+ <div class="row section"><div class="flex"><h2>In progress</h2><span class="counter">${activeRows.length}</span></div>
+ ${activeRows.length?switcher('trend',{loss:'Loss',online_top1:'Online top-1',online_rotation:'Rotation R²'},trend):''}</div>
+ <div class="cards">${activeRows.length?activeRows.map(card).join(''):'<div class="surface empty">No recent training updates.</div>'}</div>
+ <section class="surface"><div class="table-head row"><div class="flex"><h2>Run history</h2><span class="counter">${rows.length}</span></div>
+ <div class="actions"><label class="field">${icon('search')}<input id="find" type="search" value="${esc(search)}" placeholder="Search runs" aria-label="Search runs"></label>
+ <select aria-label="Source" id="source">${[['all','All sources'],['arran','Arran'],['batch','AWS Paris']].map(([k,v])=>opt(k,v,source)).join('')}</select>
+ <select aria-label="Status" id="filter">${[['all','All runs'],['active','In progress'],['trained','Finished training'],['results','With results'],['partial','Incomplete']].map(([k,v])=>opt(k,v,filter)).join('')}</select>
+ </div></div><div id="table">${runTable()}</div></section>
+ <p>Trained means the epoch target was reached. Complete means the configured evaluation also finished. A dash indicates a missing measurement.</p>`;
+}
+
+
+const finalKeys=rs=>[...new Set(rs.flatMap(r=>Object.keys(r.summary)))].sort((a,b)=>(cols.includes(a)?cols.indexOf(a):-1)-(cols.includes(b)?cols.indexOf(b):-1)).sort((a,b)=>Number(cols.includes(b))-Number(cols.includes(a)));
+const onlineKeys=['loss','online_top1','online_rotation','pose_top1','pose_rotation','invariant_top1','online_top5'];
+const fields=values=>`<dl>${Object.entries(values).map(([k,v])=>`<div><dt>${esc(label(k))}</dt><dd>${num(v,k)}</dd></div>`).join('')}</dl>`;
+function comparePage(){
+ const rs=rows.filter(r=>chosen.has(key(r))),keys=finalKeys(rs);
+ if(!keys.includes(compareMetric))compareMetric=keys[0]||'';
+ const vals=rs.map(r=>r.summary[compareMetric]).filter(Number.isFinite),max=Math.max(.000001,...vals.map(Math.abs));
+ const bars=rs.map((r,i)=>`<div class="bar"><button data-open="${key(r)}" class="link">${esc(title(r))} <small>${esc(r.metadata.seed!=null?'· s'+r.metadata.seed:'')}</small></button>${track(Math.abs(r.summary[compareMetric]||0)/max,colors[i])}<strong>${num(r.summary[compareMetric],compareMetric)}</strong></div>`).join('');
+ const history=rs.map((r,i)=>[r,colors[i]]).filter(([r])=>extras(r)?.history?.length>1);
+ const left=rows.filter(r=>!chosen.has(key(r)));
+ return `<div class="heading row"><div><h1>Compare runs</h1><p>Choose up to six runs. Only recorded values are shown.</p></div>
+ <div class="flex">${btn('clear','Clear selection')}${btn('csv',icon('download')+'Export CSV',rs.length?'':'disabled')}</div></div>
+ <section class="surface block"><div class="choices">${rs.map((r,i)=>btn('remove',`<span class="dot" style="color:${colors[i]}"></span>${esc(title(r))} · ${esc(src(r))} ${icon('close',13)}`,`data-value="${key(r)}"`)).join('')}</div>
+ <select aria-label="Add run" id="add" style="max-width:100%" ${rs.length>=6?'disabled':''}><option value="">+ Add run</option>${left.map(r=>opt(key(r),title(r)+' · '+subtitle(r),'')).join('')}</select></section>
+ ${rs.length?`<section class="surface block"><div class="row"><h2>Final measurements</h2>${keys.length?combo('compareMetric',keys,compareMetric):''}</div>
+ ${keys.length?bars+`<p>Bars show magnitude. Check the sign of R² and compare runs with matching data and protocols.</p>`:noResults('No final measurements yet.')}</section>
+ ${history.length?`<section class="surface block"><div class="row"><h2>Training curves</h2>${combo('trend',onlineKeys,trend)}</div>${linePlot(history,trend,true)}<p>Epochs with recorded online metrics only. These are separate from frozen evaluation.</p></section>`:''}
+ <section class="surface"><div class="table-head"><h2>All results</h2></div><div class="tablewrap"><table><thead><tr><th>Metric</th>${rs.map(r=>`<th>${esc(title(r))} · ${esc(r.metadata.seed??'—')}</th>`).join('')}</tr></thead>
+ <tbody>${keys.map(k=>`<tr><td>${esc(label(k))}</td>${rs.map(r=>`<td>${num(r.summary[k],k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:noResults('Add runs to start comparing.')}`;
+}
+const paperTabs={backbone:'Backbone',projector:'Projector',retrieval:'Retrieval',controls:'Ablations',curves:'Convergence'};
+const metricSets={backbone:['backbone_classification_top1','backbone_rotation','backbone_object_translation','backbone_hue_combined'],
+ projector:['projector_rotation','projector_object_translation','direct_rotation_geodesic_median_deg','direct_translation'],
+ retrieval:['retrieval_val_mrr','retrieval_val_hits_at_1','retrieval_val_hits_at_5','retrieval_train_mrr','retrieval_train_hits_at_1','retrieval_train_hits_at_5','retrieval_val-val_rotation_pre','retrieval_val-val_translation_pre'],
+ controls:[...cols,'direct_translation'],curves:['backbone_classification_top1','backbone_rotation']};
+const paperIds=()=>rows.filter(r=>r.plan_id&&trained(r)&&r.protocol&&Object.keys(r.summary).length&&r.status!=='failed');
+function paperData(){
+ const eligible=paperIds(), anchors=['J','O','R'];
+ const keys=metricSets[paperView], all=[];
+ let groups=[];
+ if(paperView==='controls'){
+   groups=[...new Set(eligible.map(r=>r.plan_id).filter(id=>!/^([JOR])-(EC|SEP)-s\d+$/.test(id)&&!id.startsWith('H-')))].map(id=>[id,id,1]);
+ }else{
+   for(const group of anchors){
+     if(group==='R'&&paperView!=='backbone')continue;
+     for(const model of ['EC','SEP']){
+       const short=group+'-'+model;
+       groups.push([short,({J:'3DIEBench-T · joint',O:'3DIEBench · rotation',R:'3DIEBench-T · rotation'})[group]+' / '+(model==='EC'?'EquiCaps':'SEP'),3]);
+     }
+   }
+ }
+ for(const [id,name,n] of groups){
+   const runs=eligible.filter(r=>n===1?r.plan_id===id:[0,1,2].some(seed=>r.plan_id===id+'-s'+seed&&r.metadata?.seed===seed));
+   const protocols=[...new Set(runs.map(r=>r.protocol))];
+   for(const protocol of protocols.length?protocols:['']){
+     const batch=runs.filter(r=>r.protocol===protocol);
+     for(const age of paperView==='curves'?[100,500,1000,1500,2000]:[2000]){
+       const seen=new Set();
+       const ambiguous=batch.some(r=>{const prev=seen.has(r.plan_id);seen.add(r.plan_id);return prev;});
+       const values=keys.map(k=>{
+         if(ambiguous)return 'Conflict';
+         const xs=batch.map(r=>age===r.progress.target?r.summary[k]:extras(r)?.checkpoints.find(c=>c.epoch===age&&c.status==='complete')?.summary[k]).filter(Number.isFinite);
+         if(!xs.length)return '—';
+         const mean=xs.reduce((a,b)=>a+b,0)/xs.length;
+         if(xs.length<n)return num(mean,k)+' ('+xs.length+'/'+n+')';
+         const sd=Math.sqrt(xs.reduce((a,b)=>a+(b-mean)**2,0)/(xs.length-1));
+         return num(mean,k)+(n>1?' ± '+num(sd,k):'');
+       });
+       all.push([name,...(paperView==='curves'?[age]:[]),protocol||'—',...values]);
+     }
+   }
+ }
+ return [['Experiment',...(paperView==='curves'?['Epoch']:[]),'Protocol',...keys.map(label)],...all];
+}
+function paperPage(){
+ const [head,...body]=paperData(),ready=paperIds().filter(r=>!r.plan_id.startsWith('H-'));
+ return `<div class="heading row"><div><h1>Paper tables</h1><p>Filled from matched final measurements and checkpoint reports.</p></div>
+ <div class="flex">${btn('csv','CSV')}${btn('md','Markdown')}${btn('tex',icon('download')+'LaTeX','class="primary"')}</div></div>
+ <div class="actions">${Object.entries(paperTabs).map(([v,l])=>btn('paperView',l,`class="${paperView===v?'primary':''}" data-value="${v}"`)).join('')}</div>
+ <section class="surface paper"><div class="table-head"><h2>${paperTabs[paperView]} results</h2><p>${paperView==='controls'?'One seed per configured ablation.':'Three paired seeds per method. Incomplete cells show the number of available seeds.'}</p></div>
+ <div class="tablewrap"><table><thead><tr>${head.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead>
+ <tbody>${body.map(row=>`<tr>${row.map((v,i)=>`<td class="${v==='—'?'dim':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${body.length?'':noResults('No matched controls yet.')}</div>
+ <div class="foot">Only explicit paper IDs with a recorded protocol contribute. Complete three-seed cells show mean ± sample SD. Protocols stay separate. A dash means unavailable or inapplicable. Duplicate seed IDs are flagged for review. Online scores and historical pilots are excluded.</div></section>
+ <section class="surface block"><h2>Source runs</h2><p>Inspect the underlying measurements before using a table in the paper.</p>
+ ${ready.map(r=>`<div class="row foot"><button class="link" data-open="${key(r)}">${esc(r.plan_id)} · ${esc(title(r))}</button><span>${esc(r.protocol)}</span></div>`).join('')}</section>`;
+}
+function render(){
+ const focus=document.activeElement=== $('find')?$('find').selectionStart:null;
+ plots.clear();
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ page.innerHTML=tab==='runs'?runPage():tab==='compare'?comparePage():paperPage();
+ if(focus!==null&&$('find')){$('find').focus({preventScroll:true});$('find').setSelectionRange(focus,focus);}
+ if(detailId&&drawer.open)renderDetail();
+}
+function renderDetail(){
+ if(drawer.contains($('tip')))document.body.append($('tip'));
+ const r=lookup(detailId);if(!r)return;
+ const d=extras(r),scroll=drawer.scrollTop;
+ const history=d?.history?.length>1;
+ const archived=d?.legacy_results||[];
+ drawer.innerHTML=`<div class="row">${pill(r)}<button id="close" class="icon" aria-label="Close run" data-act="close">${icon('close')}</button></div>
+ <h1>${esc(title(r))}</h1><p class="break">${esc(r.run_id)}</p><p>${esc(subtitle(r))} · ${esc(r.metadata?.backbone||'')} · ${esc(fmtTime(r.updated_at))} UK</p>
+ <div class="metricline">${metric('Epoch',nice(r.progress.epoch)+' <span>/ '+nice(r.progress.target)+'</span>')}${metric('Progress',(100*percentDone(r)).toFixed(1)+'%')}${metric('Time per epoch',r.progress.seconds_per_epoch?Math.round(r.progress.seconds_per_epoch)+'s':'—')}</div>${track(percentDone(r),colors[0])}
+ <p class="break">${esc([r.plan_id,r.protocol,r.metadata?.model].filter(Boolean).join(' · '))}</p>
+ <div class="actions" style="margin-top:18px">${btn('inCompare',chosen.has(detailId)?'Remove from comparison':'Add to comparison')}${btn('json',icon('download')+'metrics.json',d?'':'disabled')}</div>
+ ${history?`<h3 class="row">Training ${combo('detailMetric',onlineKeys,detailMetric)}</h3>${linePlot([[r,colors[0]]],detailMetric,true)}<p>Online training metrics. Recorded at epoch ${esc(r.latest?.epoch)}.</p>${fields(Object.fromEntries(Object.entries(r.latest||{}).filter(([k])=>k!=='epoch')))}`:''}
+ <h3>Final measurements</h3>${Object.keys(r.summary).length?fields(r.summary):'<p>No final measurements recorded.</p>'}
+ ${d?.checkpoints?.length?'<h3>Checkpoint evaluations</h3>'+d.checkpoints.map(c=>`<details><summary>Epoch ${esc(c.epoch)} · ${esc(c.status)}</summary>${fields(c.summary)}</details>`).join(''):''}
+ ${archived.length?`<h3>Archived evaluations</h3><p>Original units and protocols. Excluded from paper aggregation.</p>${archived.map(a=>`<details><summary>Epoch ${esc(a.epoch??'unknown')} · ${esc(a.validation_objects??'unknown')} objects ${a.partial?'· partial':''}</summary>${fields(a.scores)}</details>`).join('')}`:''}
+ ${d?'':'<p>Loading detailed report…</p>'}`;
+ drawer.scrollTop=scroll;
+}
+function download(name,body,type){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type}));
+ a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function exportData(kind){
+ const set=tab==='compare'?rows.filter(r=>chosen.has(key(r))):ordered();
+ const keys=finalKeys(set);
+ const table=tab==='paper'?paperData():[['run_id','plan_id','source','model','dataset','seed','epoch','target','status','protocol','updated_at',...keys],...set.map(r=>[r.run_id,r.plan_id,r.source,r.metadata?.model,r.metadata?.dataset,r.metadata?.seed,r.progress.epoch,r.progress.target,state(r),r.protocol,r.updated_at,...keys.map(k=>r.summary[k])])];
+ const name=(tab==='paper'?paperView:tab)+'.'+kind;
+ if(kind==='csv'){
+   download(name,table.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n','text/csv');return;
+ }
+ if(kind==='md'){
+   const md=table.map(row=>'| '+row.map(v=>String(v).replaceAll('|','\\|')).join(' | ')+' |');md.splice(1,0,'|'+table[0].map(()=>'---').join('|')+'|');download(name,md.join('\n')+'\n','text/markdown');return;
+ }
+ const latex=s=>String(s).replace(/[&%$#_{}]/g,'\\$&').replaceAll('±','$\\pm$').replaceAll('²','$^2$').replaceAll('°','$^{\\circ}$').replaceAll('·','/').replaceAll('—','--');
+ download(name,['\\begin{tabular}{l'+'r'.repeat(table[0].length-1)+'}','\\hline',...table.map((row,i)=>row.map(latex).join(' & ')+' \\\\'+(i===0?'\n\\hline':'')),'\\hline','\\end{tabular}',''].join('\n'),'text/plain');
+}
+
+
+function lock(message=''){
+ generation++; authorization=''; etag=''; rows=[]; cache.clear(); chosen.clear();plots.clear();
+ detailId='';drawer.close();document.body.append($('tip'));drawer.innerHTML='';page.innerHTML='';$('tip').hidden=true;$('tip').textContent='';
+ $('board').hidden=true;$('loading').hidden=true;$('gate').hidden=false;
+ $('password').value='';$('gate-error').textContent=message;$('password').focus();
+}
+async function get(path,tag){
+ if(!/^(index\.json|(arran|batch)\/[A-Za-z0-9][A-Za-z0-9._-]{0,219}\/metrics\.json)$/.test(path))throw Error('Invalid report key');
+ const id=generation;
+ const headers={};
+ if(gated)headers.Authorization=authorization;
+ if(tag)headers['If-None-Match']=tag;
+ const response=await fetch(origin+'/feed/'+path,{headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+ if(id!==generation)throw Error('Locked');
+ if(response.status===401||response.status===403){if(gated)lock('Sign-in failed. Check your password.');throw Error('Access denied');}
+ if(response.status===304)return null;
+ if(!response.ok)throw Error('Unable to fetch results. Retry shortly.');
+ const content=await response.json();
+ if(id!==generation||content.schema_version!==1)throw Error('Unsupported report version');
+ return {content,tag:response.headers.get('ETag')};
+}
+async function loadDetail(r){
+ if(!r||extras(r))return;
+ const id=generation,expected=key(r)+'/metrics.json';
+ if(expected!==r.path)throw Error('Unexpected report path');
+ const {content}=await get(expected);
+ if(id!==generation||content.identity!==r.identity||content.revision!==r.revision)throw Error('Report changed during refresh');
+ cache.set(key(r),content);
+}
+function warn(){if(!$('board').hidden)$('notice').textContent='Some data could not be refreshed. Showing the last verified measurements.';}
+async function getVisible(){
+ const id=generation;
+ const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r))||(tab==='compare'&&chosen.has(key(r)))||(tab==='paper'&&paperView==='curves'&&r.plan_id&&/^[JO]-(EC|SEP)-/.test(r.plan_id)));
+ const res=await Promise.allSettled(list.map(loadDetail));
+ if(id!==generation)return;
+ if(res.some(r=>r.status==='rejected'))warn();
+ render();
+}
+async function refresh(){
+ if(busy||gated&&!authorization)return;
+ busy=true;
+ const id=generation; $('refresh').disabled=true;
+ try{
+   const data=await get('index.json',etag);
+   if(id!==generation)return;
+   if(data){
+     const next=Object.entries(data.content.runs).map(([k,r])=>{
+       if(!/^(arran|batch)\/[A-Za-z0-9][A-Za-z0-9._-]{0,219}$/.test(k)||key(r)!==k||r.path!==k+'/metrics.json')throw Error('Invalid index');
+       return r;
+     });
+     rows=next;etag=data.tag;
+   }
+   $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
+   lastPoll=Date.now();$('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+   if(data||!page.innerHTML)await getVisible();else render();
+ }catch(err){
+   if(id===generation){
+     if($('board').hidden&&gated)lock('The private feed is unavailable. Please try again.');
+     else if($('board').hidden)$('loading').textContent='The local feed is unavailable. Check the publisher and reload.';
+     else warn();
+   }
+ }finally{busy=false;$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}
+}
+function navigate(next){
+ if(next==='compare'&&!chosen.size){
+   const ranked=rows.filter(r=>trained(r)&&r.summary.retrieval_val_mrr!=null).sort((a,b)=>b.summary.retrieval_val_mrr-a.summary.retrieval_val_mrr);
+   const initial=ranked.length>=2?ranked:rows.filter(active);
+   initial.slice(0,3).forEach(r=>chosen.add(key(r)));
+ }
+ tab=next;window.scrollTo(0,0);render();getVisible();
+}
+document.addEventListener('click',event=>{
+ const el=event.target.closest('[data-tab],[data-act],[data-open]');
+ if(!el||event.target.closest('[data-select]'))return;
+ const {act,open,tab:next,value}=el.dataset;
+ if(next){navigate(next);return;}
+ if(open){
+   detailId=open;detailMetric='loss';drawer.scrollTop=0;drawer.showModal();renderDetail();
+   loadDetail(lookup(open)).then(()=>{if(detailId===open)renderDetail();}).catch(()=>{if(detailId===open){warn();drawer.insertAdjacentHTML('beforeend','<p>Report unavailable. Refresh and try again.</p>');}});return;
+ }
+ switch(act){
+   case 'close':drawer.close();return;
+   case 'inCompare':if(!chosen.has(detailId)&&chosen.size>=6){$('notice').textContent='Choose up to six runs.';drawer.close();return;}pick(detailId);break;
+   case 'json':download(lookup(detailId).run_id+'.metrics.json',JSON.stringify(extras(lookup(detailId)),null,2),'application/json');return;
+   case 'prev':offset=Math.max(0,offset-pageSize);break;
+   case 'next':offset+=pageSize;break;
+   case 'trend':trend=value;break;
+   case 'sort':desc=sort===value?!desc:value!=='name';sort=value;offset=0;break;
+   case 'compare':navigate('compare');return;
+   case 'remove':chosen.delete(value);break;
+   case 'clear':chosen.clear();break;
+   case 'paperView':paperView=value;getVisible();break;
+   case 'csv':case 'tex':case 'md':exportData(act);return;
+   default:return;
+ }
+ render();
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.select){
+   if(el.checked&&chosen.size>=6){el.checked=false;$('notice').textContent='Select up to six runs.';return;}
+   pick(el.dataset.select);
+ }else switch(el.id){
+    case 'source':source=el.value;offset=0;break;
+    case 'filter':filter=el.value;offset=0;break;
+    case 'add':if(el.value)chosen.add(el.value);getVisible();break;
+    case 'compareMetric':compareMetric=el.value;break;
+    case 'detailMetric':detailMetric=el.value;break;
+    case 'trend':trend=el.value;break;
+    default:return;
+ }
+ render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){search=e.target.value;offset=0;$('table').innerHTML=runTable();}});
+drawer.addEventListener('close',()=>{detailId='';$('tip').hidden=true;});
+drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close();});
+document.addEventListener('pointermove',e=>{
+ const el=e.target.closest('[data-plot]'),tip=$('tip'),p=el&&plots.get(el.dataset.plot);
+ if(!p){tip.hidden=true;return;}
+ const b=el.getBoundingClientRect(),fraction=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width));
+ el.style.setProperty('--cursor',fraction*100+'%');
+ const x=p.lo+fraction*(p.hi-p.lo);
+ const lines=p.lines.map(l=>{
+   const [t,v]=l.xy.reduce((a,b)=>Math.abs(a[0]-x)<Math.abs(b[0]-x)?a:b);
+   return `<div>${esc(l.name)} · E${t} <b>${num(v,p.k)}</b></div>`;
+ });
+ if(tip.parentNode!==(drawer.open?drawer:document.body))(drawer.open?drawer:document.body).append(tip);
+ tip.innerHTML=lines.join('');tip.hidden=false;
+ tip.style.left=Math.max(5,Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14))+'px';
+ tip.style.top=Math.max(5,e.clientY-tip.offsetHeight-12)+'px';},{passive:true});
+$('signIn').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(!/^https:\/\/[a-z0-9]+\.lambda-url\.eu-west-3\.on\.aws$/.test(origin))return lock('Invalid API configuration.');
+ authorization='Basic '+btoa(String.fromCharCode(...new TextEncoder().encode('sep:'+$('password').value)));
+ $('password').value='';$('gate-error').textContent='';$('signIn').querySelector('button').disabled=true;
+ refresh();
+});
+$('logout').onclick=()=>lock();$('refresh').onclick=refresh;
+window.addEventListener('pagehide',()=>{if(gated)lock();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPoll>20000)refresh();});
+setInterval(()=>{if(!document.hidden)refresh();},60000);
+if(gated)lock();else refresh();
+})();
+
+</script></body></html>
