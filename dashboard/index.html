@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="feed-url" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rm8pjZMhFO5KhsKclQZUI2MkZY887F8PoccZzWUNeec='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pExgZMvNJYsgTnIidA92U6lOlDyPjQtwPAg2bq4SkAs='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="socket-url" content="wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
@@ -77,6 +77,14 @@ th:last-child,td:last-child{padding-right:20px}
 td.text,th.text{text-align:left}td.check,th.check{width:26px;padding-right:0;vertical-align:middle}
 tbody tr:hover{background:#fafaff}.clickable{cursor:pointer}.chosen{background:#faf9ff}
 th button{border:0;background:none;min-height:0;display:inline-flex;padding:0;font-size:12px;gap:4px;border-radius:3px}
+.goal{display:inline-block;min-width:18px;margin-left:5px;padding:0 4px;border-radius:5px;background:var(--shade);color:#4933b7;font-size:13px;font-weight:700;line-height:18px;white-space:nowrap;text-align:center;vertical-align:baseline}
+.goal-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:#4c5973;font-size:12px}
+#page>.goal-key{margin:-12px 0 20px}
+.goal-key>span{display:inline-flex;gap:6px;align-items:center}
+.goal-key .goal,button .goal{margin-left:0}
+.metricname .goal,.seg .goal{font-size:12px;min-width:15px;padding:0 2px;line-height:16px}
+.metricname{white-space:nowrap}
+.block select,dialog select{min-width:0;max-width:100%;text-overflow:ellipsis}
 input[type=checkbox]{min-height:0;width:15px;height:15px;vertical-align:middle;accent-color:var(--accent);cursor:pointer;padding:0;margin:0}
 .runname{font-weight:600;max-width:min(31vw,365px);text-overflow:ellipsis;overflow:hidden;color:#202945;white-space:nowrap}
 td small{display:block;margin-top:2px;font-size:11.5px}
@@ -112,6 +120,8 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
 @media(max-width:700px){.top{height:auto;display:grid;grid-template-columns:auto auto;padding-top:14px;gap:10px}.top-actions{grid-area:1/2}#stamp{display:inline}#logo{border:0}nav{grid-column:span 2;height:40px;justify-content:space-between}.cards{grid-template-columns:1fr}.wrap{width:92%}main{padding-top:20px}.heading{align-items:flex-start;flex-wrap:wrap;gap:14px}h1{font-size:24px}.table-head{padding:16px}.table-head .actions{width:100%}.field{max-width:none;flex:1}.field input{width:100%}.runname{max-width:205px}.metricline strong{font-size:20px}.metricline{margin-top:14px}.plot{height:78px}.block{padding:16px}.block>.row,.section,.foot{flex-wrap:wrap}.bar{grid-template-columns:110px 1fr 64px;gap:8px}.seg button{font-size:11px;padding:0 8px}.cardtitle .badge{width:32px;height:32px}dialog{padding:18px}select{max-width:100%}#gate form{padding:26px}}
 
 @media(max-width:520px){
+.card .metricline{display:grid;grid-template-columns:1fr 1fr}
+.section .seg{max-width:100%}.section .seg button{padding:0 6px;gap:3px}
 .card .row:first-child>.flex:last-child>.icon{display:none}
 .card .row:first-child>.flex:last-child{position:absolute;right:14px;top:16px}
 .card .cardtitle{width:100%;padding-right:75px}
@@ -779,7 +789,7 @@ const paperSheets = (() => {
     pairs.flatMap(g => [...mainKeys,'retrieval_val_mrr'].flatMap((k,i) =>
       comparable(g,k) ? [[datasets[g],mainLabels[i] || 'Validation MRR',
         ...['EC','SEQJEPA','SEN'].map(m => score(g+'-SEP-s*',k,{versus:g+'-'+m+'-s*',deltaOnly:true}))]] : [])),
-    'Mean of within-seed differences. Classification differences are in percentage points.');
+    'Mean of within-seed differences. Classification differences are in percentage points. For colour invariance, compare each raw colour R² with zero. The signed difference alone cannot show which is better.');
 
   const localKeys = [top,rot,translation,'retrieval_val_mrr','retrieval_val_hits_at_1',
     'direct_rotation_geodesic_median_deg','direct_translation'];
@@ -911,6 +921,7 @@ const names={
  projector_full_classification_top1:'Projector top-1',projector_rotation:'Projector rotation R²',projector_object_translation:'Projector translation R²',
  retrieval_val_mrr:'Val MRR',retrieval_val_hits_at_1:'Hits@1',retrieval_val_hits_at_5:'Hits@5',retrieval_train_mrr:'Train MRR',retrieval_train_hits_at_1:'Train Hits@1',retrieval_train_hits_at_5:'Train Hits@5',
  direct_rotation_geodesic_median_deg:'Median angle',direct_translation:'Direct translation R²',direct_translation_mse:'Translation MSE',
+ direct_translation_zero_baseline:'Zero predictor · translation R²',
  'retrieval_val-val_rotation_pre':'Val rotation PRE','retrieval_val-val_translation_pre':'Val translation PRE',
  'retrieval_train-train_rotation_pre':'Train rotation PRE','retrieval_train-train_translation_pre':'Train translation PRE',
  'retrieval_val-all_rotation_pre':'Val to all rotation PRE','retrieval_val-all_translation_pre':'Val to all translation PRE',
@@ -920,6 +931,28 @@ const names={
  training_flops_per_iteration_full_total:'Training TFLOPs/step',training_flops_per_iteration_projector_total:'Head TFLOPs/step'
 };
 const label=k=>names[k]||k.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+// Map score keys, never formatted values, method names or the sign of a delta.
+const higher={symbol:'↑',text:'Higher is better'};
+const lower={symbol:'↓',text:'Lower is better'};
+const zero={symbol:'→ 0',text:'Closer to zero is better'};
+function goal(k){
+ if(/_hue_(combined|floor|spotlight)$/.test(k))return zero;
+ if(/(^|_)(loss|pre|mse|mean_distance|angular_error_deg|geodesic_(mean|median|p90)_deg)$/.test(k))return lower;
+ if(/^(seconds($|_per_)|peak_.*_bytes$|(forward|training)_flops_)/.test(k))return lower;
+ if(['total','encoder_and_projector','backbone','projector','online_heads'].includes(k))return lower;
+ if(/(^|_)(top[15](_two_view_average)?|hits_at_[15]|mrr|accuracy_within_\d+deg)$/.test(k))return higher;
+ if(/_(rotation|translation|r2|r2_mean|pct)$/.test(k))return higher;
+ if(['pairs_per_second','images_per_second','direct_translation_zero_baseline'].includes(k))return higher;
+ // Counts, settings and unknown fields have no assumed preference.
+ return null;
+}
+const badge=g=>g?`<span class="goal" role="img" aria-label="${g.text}" title="${g.text}">${g.symbol}</span>`:'';
+const metricLabel=(k,name=label(k))=>esc(name)+badge(goal(k));
+function legend(goals){
+ const shown=[higher,lower,zero].filter(g=>goals.includes(g));
+ return shown.length?`<div class="goal-key">${shown.map(g=>
+   `<span><span class="goal" aria-hidden="true">${g.symbol}</span>${g.text}</span>`).join('')}</div>`:'';
+}
 const pct=k=>/_pct$|hits_at_|_top[15]$|accuracy_within_/.test(k);
 const timingScale={peak_allocated_bytes:2**-30,forward_flops_per_image_total:1e-9,forward_flops_per_image_projector:1e-9,
  training_flops_per_iteration_full_total:1e-12,training_flops_per_iteration_projector_total:1e-12};
@@ -965,8 +998,11 @@ const metric=(label,val)=>`<div><span class="metricname">${label}</span><strong>
 const track=(fraction,c)=>`<div class="track"><span style="width:${Math.min(100,Math.max(0,100*fraction))}%;--series:${c}"></span></div>`;
 const btn=(act,body,extra='')=>`<button data-act="${act}" ${extra}>${body}</button>`;
 const opt=(value,text,selected)=>`<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(text)}</option>`;
-const switcher=(act,options,value)=>`<div class="seg">${Object.entries(options).map(([k,v])=>btn(act,esc(v),`data-value="${esc(k)}" class="${value===k?'active':''}"`)).join('')}</div>`;
-const combo=(id,choices,value)=>`<select aria-label="${id}" id="${id}">${choices.map(k=>opt(k,label(k),value)).join('')}</select>`;
+const switcher=(act,options,value)=>`<div class="seg">${Object.entries(options).map(([k,v])=>btn(act,metricLabel(k,v),`data-value="${esc(k)}" class="${value===k?'active':''}"`)).join('')}</div>`;
+const combo=(id,choices,value)=>`<select aria-label="${id}" id="${id}">${choices.map(k=>{
+ const g=goal(k);
+ return opt(k,label(k)+(g?' '+g.symbol:''),value);
+}).join('')}</select>`;
 const noResults=message=>`<div class="empty">${esc(message)}</div>`;
 const percentDone=r=>r.progress.target?Math.min(1,r.progress.epoch/r.progress.target):0;
 const nice=n=>Number.isFinite(n)?n.toLocaleString('en-GB'):'—';
@@ -1008,7 +1044,7 @@ function card(r,i){
  <div class="flex cardtitle"><div class="badge">${icon(i%2?'shape':'layers',21)}</div>
  <div class="card-name"><h2><button class="link" data-open="${key(r)}">${esc(title(r))}</button></h2><small>${esc(subtitle(r))}</small></div></div>
  <div class="flex">${pill(r)}<button class="icon" aria-label="Open run" data-open="${key(r)}">${icon('arrow')}</button></div></div>
- <div class="metricline">${metric('Epoch',nice(p.epoch)+` <span>/ ${nice(p.target)}</span>`)}${metric('Loss',num(v.loss,'loss'))}${metric('Online top-1',num(v.online_top1,'online_top1'))}${metric('Rotation R²',num(v.online_rotation,'online_rotation'))}</div>
+ <div class="metricline">${metric('Epoch',nice(p.epoch)+` <span>/ ${nice(p.target)}</span>`)}${metric(metricLabel('loss','Loss'),num(v.loss,'loss'))}${metric(metricLabel('online_top1'),num(v.online_top1,'online_top1'))}${metric(metricLabel('online_rotation','Rotation R²'),num(v.online_rotation,'online_rotation'))}</div>
  ${linePlot([[r,c]],trend)}
  <div class="row progress"><b>${(100*f).toFixed(1)}%</b>${track(f,c)}<span class="muted">${esc(eta(r)||fmtTime(r.updated_at))}</span></div></article>`;
 }
@@ -1025,7 +1061,11 @@ function ordered(){
 }
 function runTable(){
  const list=ordered();
- const th=(id,name)=>`<th class="${id==='name'?'text':''}">${btn('sort',esc(name)+(sort===id?(desc?' ↓':' ↑'):icon('sort',12)),`data-value="${id}"`)}</th>`;
+ const th=(id,name)=>{
+   const order=sort===id?(desc?'descending':'ascending'):'';
+   const mark=order?`<span aria-hidden="true">${desc?'▼':'▲'}</span>`:icon('sort',12);
+   return `<th class="${id==='name'?'text':''}"${order?` aria-sort="${order}"`:''}>${btn('sort',metricLabel(id,name)+mark,`data-value="${id}"`)}</th>`;
+ };
  const line=r=>`<tr class="clickable ${chosen.has(key(r))?'chosen':''}" data-open="${key(r)}">
  <td class="check"><input type="checkbox" data-select="${key(r)}" aria-label="Select ${esc(title(r))}" ${chosen.has(key(r))?'checked':''}></td>
  <td class="text"><button class="link runname" title="${esc(r.run_id)}">${esc(title(r))}</button><small>${esc(subtitle(r))}</small></td>
@@ -1041,6 +1081,7 @@ function runPage(){
  const count=rows.filter(trained).length;
  return `<div class="row heading"><div><h1>Experiment runs</h1><p>${rows.length} runs across Arran and AWS Paris · ${count} finished training</p></div>
  <div class="actions">${btn('csv',icon('download')+'Export CSV')}${btn('compare',icon('compare')+'Compare runs','class="primary"')}</div></div>
+ ${legend(cols.map(goal))}
  <div class="row section"><div class="flex"><h2>In progress</h2><span class="counter">${activeRows.length}</span></div>
  ${activeRows.length?switcher('trend',{loss:'Loss',online_top1:'Online top-1',online_rotation:'Rotation R²'},trend):''}</div>
  <div class="cards">${activeRows.length?activeRows.map(card).join(''):'<div class="surface empty">No runs currently in progress.</div>'}</div>
@@ -1055,7 +1096,7 @@ function runPage(){
 
 const finalKeys=rs=>[...new Set(rs.flatMap(r=>Object.keys(r.summary)))].sort((a,b)=>(cols.includes(a)?cols.indexOf(a):-1)-(cols.includes(b)?cols.indexOf(b):-1)).sort((a,b)=>Number(cols.includes(b))-Number(cols.includes(a)));
 const onlineKeys=['loss','online_top1','online_rotation','pose_top1','pose_rotation','invariant_top1','online_top5'];
-const fields=values=>`<dl>${Object.entries(values).map(([k,v])=>`<div><dt>${esc(label(k))}</dt><dd>${num(v,k)}</dd></div>`).join('')}</dl>`;
+const fields=values=>`<dl>${Object.entries(values).map(([k,v])=>`<div><dt>${metricLabel(k)}</dt><dd>${num(v,k)}</dd></div>`).join('')}</dl>`;
 function comparePage(){
  const rs=rows.filter(r=>chosen.has(key(r))),keys=finalKeys(rs);
  if(!keys.includes(compareMetric))compareMetric=keys[0]||'';
@@ -1067,11 +1108,12 @@ function comparePage(){
  <div class="flex">${btn('clear','Clear selection')}${btn('csv',icon('download')+'Export CSV',rs.length?'':'disabled')}</div></div>
  <section class="surface block"><div class="choices">${rs.map((r,i)=>btn('remove',`<span class="dot" style="color:${colors[i]}"></span>${esc(title(r))} · ${esc(src(r))} ${icon('close',13)}`,`data-value="${key(r)}"`)).join('')}</div>
  <select aria-label="Add run" id="add" style="max-width:100%" ${rs.length>=6?'disabled':''}><option value="">+ Add run</option>${left.map(r=>opt(key(r),title(r)+' · '+subtitle(r),'')).join('')}</select></section>
+ ${legend([...keys,...(history.length?onlineKeys:[])].map(goal))}
  ${rs.length?`<section class="surface block"><div class="row"><h2>Final measurements</h2>${keys.length?combo('compareMetric',keys,compareMetric):''}</div>
  ${keys.length?bars+`<p>Bars show magnitude. Check the sign of R² and compare runs with matching data and protocols.</p>`:noResults('No final measurements yet.')}</section>
  ${history.length?`<section class="surface block"><div class="row"><h2>Training curves</h2>${combo('trend',onlineKeys,trend)}</div>${linePlot(history,trend,true)}<p>Epochs with recorded online metrics only. These are separate from frozen evaluation.</p></section>`:''}
  <section class="surface"><div class="table-head"><h2>All results</h2></div><div class="tablewrap"><table><thead><tr><th>Metric</th>${rs.map(r=>`<th>${esc(title(r))} · ${esc(r.metadata.seed??'—')}</th>`).join('')}</tr></thead>
- <tbody>${keys.map(k=>`<tr><td>${esc(label(k))}</td>${rs.map(r=>`<td>${num(r.summary[k],k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:noResults('Add runs to start comparing.')}`;
+ <tbody>${keys.map(k=>`<tr><td>${metricLabel(k)}</td>${rs.map(r=>`<td>${num(r.summary[k],k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:noResults('Add runs to start comparing.')}`;
 }
 const predictorRun=id=>/^[OJ]-(SEQJEPA|SEN)-s\d+$/.test(id);
 const sheetIds=Object.keys(paperSheets);
@@ -1090,6 +1132,19 @@ function paperData(){
 function paperPage(){
  const sheet=paperSheets[paperView],ref=sheet.reference;
  const {values,runs,conflict,tag}=evaluateSheet(sheet,rows,extras);
+ // Method matrices label metrics by row. The epoch tables name one metric in the title.
+ const metricColumn=sheet.headers.indexOf('Metric');
+ const byEpoch=sheet.milestones&&metricColumn<0;
+ const fieldGoal=fields=>{
+   const f=fields.find(cell=>cell?.plan);
+   if(!f)return null;
+   const g=goal(f.metric);
+   // A signed difference in hue predictability has no stand-alone target.
+   return f.deltaOnly&&g===zero?null:g;
+ };
+ const rowGoals=metricColumn<0?[]:sheet.rows.map(fieldGoal);
+ const colGoals=metricColumn>=0?[]:sheet.headers.map((_,j)=>fieldGoal(sheet.rows.map(row=>row[j])));
+ const titleGoal=byEpoch?colGoals.find(Boolean):null;
  const group=inSection(sheet.section),pos=group.indexOf(paperView);
  const sections={ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
  const methods={'1':'backbone','2':'backbone','3':'projector','4':'retrieval',
@@ -1120,7 +1175,8 @@ function paperPage(){
        const attrs=j===0?'scope="row"':v===''?'aria-label="No measurement yet"':'';
        const type=live&&sheet.headers[j]==='SEP'?'sep-column':v==='–'?'dim':'';
        const text=esc(v).replace(/( \([123]\/3\))/g,'<span class="seeds">$1</span>');
-       return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}</${cell}>`;
+       const direction=live&&j===metricColumn?badge(rowGoals[i]):'';
+       return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}${direction}</${cell}>`;
      }).join('')+'</tr>';
    }).join('');
  }
@@ -1135,13 +1191,15 @@ function paperPage(){
  ${change(group[(pos+group.length-1)%group.length],'‹','aria-label="Previous table"')}
  ${change(group[(pos+1)%group.length],'›','aria-label="Next table"')}</div></div>
  <section class="surface paper" data-sheet="${esc(paperView)}">
- <div class="table-head"><div class="row"><h2>${esc(ref?prefix+' · ':'')}${esc(sheet.title)}</h2>${reference}</div>
+ <div class="table-head"><div class="row"><h2>${esc(ref?prefix+' · ':'')}${esc(sheet.title)}${badge(titleGoal)}</h2>${reference}</div>
  <p>${esc(ref?.note||sheet.caution)}</p>
  ${ref&&sheet.caution?`<p class="protocol-note">${esc(sheet.caution)}</p>`:''}
+ ${legend([...rowGoals,...colGoals])}
+ ${ref?.rows.some(row=>row.some(v=>/[↑↓]/.test(v)))?'<p>Arrows inside published values show changes from the baseline.</p>':''}
  ${conflict?'<p role="alert" class="conflict">Duplicate seed records share a protocol. Check the source runs before using these cells.</p>':''}
  ${loading?'<p role="status">Waiting for the checkpoint reports. Refresh if a report is unavailable.</p>':''}</div>
  <div class="tablewrap" tabindex="0" role="region" aria-label="${esc(sheet.title)}">
- <table aria-label="${esc(sheetLabel(paperView))}"><thead><tr>${sheet.headers.map(k=>`<th scope="col">${esc(k)}</th>`).join('')}</tr></thead>
+ <table aria-label="${esc(sheetLabel(paperView))}"><thead><tr>${sheet.headers.map((k,j)=>`<th scope="col">${esc(k)}${byEpoch?'':badge(colGoals[j])}</th>`).join('')}</tr></thead>
  ${ref?`<tbody>${groupLabel(sourceName(sheet)+' · Published')}${lines(ref.rows,false)}</tbody>`:''}
  ${values.length?`<tbody class="campaign">${groupLabel('Campaign · '+complete+' of '+needed+' final run reports · '+measured+' of '+cells.length+' cells measured')}${lines(values,true)}</tbody>`:''}
  </table></div>
@@ -1176,12 +1234,12 @@ function renderDetail(){
  const archived=d?.legacy_results||[];
  drawer.innerHTML=`<div class="row">${pill(r)}<button id="close" class="icon" aria-label="Close run" data-act="close">${icon('close')}</button></div>
  <h1>${esc(title(r))}</h1><p class="break">${esc(r.run_id)}</p><p>${esc(subtitle(r))} · ${esc(r.metadata?.backbone||'')} · ${esc(fmtTime(r.updated_at))} UK</p>
- <div class="metricline">${metric('Epoch',nice(r.progress.epoch)+' <span>/ '+nice(r.progress.target)+'</span>')}${metric('Progress',(100*percentDone(r)).toFixed(1)+'%')}${metric('Time per epoch',r.progress.seconds_per_epoch?Math.round(r.progress.seconds_per_epoch)+'s':'—')}</div>${track(percentDone(r),colors[0])}
+ <div class="metricline">${metric('Epoch',nice(r.progress.epoch)+' <span>/ '+nice(r.progress.target)+'</span>')}${metric('Progress',(100*percentDone(r)).toFixed(1)+'%')}${metric(metricLabel('seconds_per_epoch','Time per epoch'),r.progress.seconds_per_epoch?Math.round(r.progress.seconds_per_epoch)+'s':'—')}</div>${track(percentDone(r),colors[0])}
  <p class="break">${esc([r.plan_id,r.protocol,r.metadata?.model].filter(Boolean).join(' · '))}</p>
  <p>Paper ready · ${r.paper_ready===true?'Yes':'Pending'} &nbsp; Archive · ${r.archive_complete===true?'Complete':'Pending'}</p>
  <div class="actions" style="margin-top:18px">${btn('inCompare',chosen.has(detailId)?'Remove from comparison':'Add to comparison')}${btn('json',icon('download')+'metrics.json',d?'':'disabled')}</div>
  ${history?`<h3 class="row">Training ${combo('detailMetric',onlineKeys,detailMetric)}</h3>${linePlot([[r,colors[0]]],detailMetric,true)}<p>Online training metrics. Recorded at epoch ${esc(r.latest?.epoch)}.</p>${fields(Object.fromEntries(Object.entries(r.latest||{}).filter(([k])=>k!=='epoch')))}`:''}
- <h3>Final measurements</h3>${Object.keys(r.summary).length?fields(r.summary):'<p>No final measurements recorded.</p>'}
+ <h3>Final measurements</h3>${Object.keys(r.summary).length?legend(Object.keys(r.summary).map(goal))+fields(r.summary):'<p>No final measurements recorded.</p>'}
  ${d?.checkpoints?.length?'<h3>Checkpoint evaluations</h3>'+d.checkpoints.map(c=>`<details><summary>Epoch ${esc(c.epoch)} · ${esc(c.status)}</summary>${fields(c.summary)}</details>`).join(''):''}
  ${archived.length?`<h3>Archived evaluations</h3><p>Original units and protocols. Excluded from paper aggregation.</p>${archived.map(a=>`<details><summary>Epoch ${esc(a.epoch??'unknown')} · ${esc(a.validation_objects??'unknown')} objects ${a.partial?'· partial':''}</summary>${fields(a.scores)}</details>`).join('')}`:''}
  ${d?'':'<p>Loading detailed report…</p>'}`;
