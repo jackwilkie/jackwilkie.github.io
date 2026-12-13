@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="feed-origin" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UDwR7lxNDDbeoCpTYxaP1xIArSX2rltg89mxgORpZu4='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T413rK1B8Hnvs/ZZcNBYTTIRaPEqsp1qf0AOsqnhqag='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com; img-src data:; base-uri 'none'; form-action 'none'">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
   <style>:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#192339;background:#f5f6fa;font-size:14px;line-height:1.45;--line:#e3e6ef;--grey:#66738b;--ink:#192339;--accent:#5846cc;--mint:#098569;--shade:#f0edff}
@@ -228,6 +228,8 @@ const eta=r=>{
 const cols=['backbone_classification_top1','retrieval_val_mrr','retrieval_val_hits_at_1','direct_rotation_geodesic_median_deg'];
 let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='backbone',lastPoll=0,busy=false,generation=0;
 const chosen=new Set(),cache=new Map(),plots=new Map();
+const pending=new Map();
+let nextRead=0;
 const lookup=id=>rows.find(r=>key(r)===id);
 const extras=r=>cache.get(key(r))?.revision===r.revision?cache.get(key(r)):null;
 const pick=id=>chosen.has(id)?chosen.delete(id):chosen.add(id);
@@ -421,9 +423,28 @@ function exportData(kind){
 
 function lock(message=''){
  generation++; authorization=''; etag=''; rows=[]; cache.clear(); chosen.clear();plots.clear();
+ pending.clear();nextRead=0;
  detailId='';drawer.close();document.body.append($('tip'));drawer.innerHTML='';page.innerHTML='';$('tip').hidden=true;$('tip').textContent='';
  $('board').hidden=true;$('loading').hidden=true;$('gate').hidden=false;
  $('password').value='';$('gate-error').textContent=message;$('password').focus();
+}
+async function readFeed(path,headers,id){
+ // Space chart requests out. Browsers hide a 429 on a CORS preflight as a network error.
+ for(let attempt=0;attempt<3;attempt++){
+   if(id!==generation)throw Error('Locked');
+   const now=performance.now();
+   const backoff=attempt?1200*2**(attempt-1)+Math.random()*300:0;
+   const start=Math.max(nextRead,now+backoff);
+   if(gated)nextRead=start+400;
+   if(start>now)await new Promise(resolve=>setTimeout(resolve,start-now));
+   if(id!==generation)throw Error('Locked');
+   try{
+     const response=await fetch(origin+'/feed/'+path,{headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+     if(response.status!==429||attempt===2)return response;
+   }catch(err){
+     if(!(err instanceof TypeError)||attempt===2)throw err;
+   }
+ }
 }
 async function get(path,tag){
  if(!/^(index\.json|(arran|batch)\/[A-Za-z0-9][A-Za-z0-9._-]{0,219}\/metrics\.json)$/.test(path))throw Error('Invalid report key');
@@ -431,7 +452,7 @@ async function get(path,tag){
  const headers={};
  if(gated)headers.Authorization=authorization;
  if(tag)headers['If-None-Match']=tag;
- const response=await fetch(origin+'/feed/'+path,{headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+ const response=await readFeed(path,headers,id);
  if(id!==generation)throw Error('Locked');
  if(response.status===401||response.status===403){if(gated)lock('Sign-in failed. Check your password.');throw Error('Access denied');}
  if(response.status===304)return null;
@@ -444,9 +465,15 @@ async function loadDetail(r){
  if(!r||extras(r))return;
  const id=generation,expected=key(r)+'/metrics.json';
  if(expected!==r.path)throw Error('Unexpected report path');
- const {content}=await get(expected);
- if(id!==generation||content.identity!==r.identity||content.revision!==r.revision)throw Error('Report changed during refresh');
- cache.set(key(r),content);
+ const requestKey=expected+':'+r.revision;
+ if(pending.has(requestKey))return pending.get(requestKey);
+ const task=get(expected).then(({content})=>{
+   if(id!==generation||content.identity!==r.identity||content.revision!==r.revision||
+      lookup(key(r))?.revision!==r.revision)throw Error('Report changed during refresh');
+   cache.set(key(r),content);
+ }).finally(()=>{if(id===generation)pending.delete(requestKey);});
+ pending.set(requestKey,task);
+ return task;
 }
 function warn(){if(!$('board').hidden)$('notice').textContent='Some data could not be refreshed. Showing the last verified measurements.';}
 async function getVisible(){
@@ -473,6 +500,7 @@ async function refresh(){
    }
    $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
    lastPoll=Date.now();$('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+   if(!page.innerHTML)render();
    // A prior detail fetch may have failed even if the index is unchanged.
    await getVisible();
  }catch(err){
