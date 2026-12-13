@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta name="feed-origin" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T413rK1B8Hnvs/ZZcNBYTTIRaPEqsp1qf0AOsqnhqag='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="feed-url" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rm8pjZMhFO5KhsKclQZUI2MkZY887F8PoccZzWUNeec='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="socket-url" content="wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
   <style>:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#192339;background:#f5f6fa;font-size:14px;line-height:1.45;--line:#e3e6ef;--grey:#66738b;--ink:#192339;--accent:#5846cc;--mint:#098569;--shade:#f0edff}
@@ -119,7 +120,45 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
 .card .cardtitle button{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .metricline strong{font-size:18px}
 }
+
+/* The table stays horizontally scrollable without moving the page or labels. */
+.sheet-picker{flex-wrap:wrap}
+.sheet-picker .flex{min-width:0;gap:6px}
+.sheet-picker .flex button{width:36px;padding:0;font-size:20px}
+.sheet-picker select{min-width:0;width:360px;max-width:50vw;text-overflow:ellipsis}
+.citation{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;font-size:12px;color:var(--accent);font-weight:600;text-decoration:none}
+.citation:hover{text-decoration:underline}
+.paper .table-head .row{flex-wrap:wrap}
+.paper .table-head p{max-width:95ch}
+.paper .protocol-note{color:#374460}
+.paper .conflict{color:#a3313a}
+.paper table{border-collapse:separate;border-spacing:0}
+.paper thead th{white-space:normal;line-height:1.35;min-width:94px;max-width:210px}
+.paper th[scope=row]{color:var(--ink);background:white;font-size:13px;position:sticky;left:0;z-index:1}
+.paper th[scope=row],.paper thead th:first-child{box-shadow:1px 0 var(--line)}
+.paper tbody td,.paper th[scope=row]{padding-block:10px}
+.paper .group-label th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding-block:9px;color:#48556d;background:#f0f3f8}
+.paper .campaign .group-label th{background:var(--shade);color:#5140ac}
+.paper .campaign td{min-width:94px}
+.paper .sep-row td,.paper .sep-row th[scope=row],.paper td.sep-column{font-weight:600;background-color:#faf9ff;color:#4739a2}
+.paper tbody tr:not(.group-label):hover>*{background-color:#f1f4fb}
+.paper .seeds{color:var(--grey);font-size:11px;font-weight:450}
+.paper .foot button{font-size:12px;color:var(--accent)}
+.sources{margin-top:16px;font-size:13px}
+.sources summary{cursor:pointer;padding:16px 20px;font-weight:600}
+.sources .foot span{word-break:break-all}
+@media (max-width:700px){
+ .sheet-picker .seg,.sheet-picker .flex{width:100%}
+ .sheet-picker .seg button{flex:1;padding:0 4px}
+ .sheet-picker select{width:0;max-width:none;flex:1}
+ .paper th[scope=row]{max-width:120px;white-space:normal;overflow-wrap:anywhere;padding-left:12px}
+ .paper .table-head h2{font-size:16px}
+}
 </style>
+  
+  
+  
+  
   
 </head>
 <body>
@@ -144,16 +183,710 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
       </nav>
       <div class="top-actions"><span id="stamp"></span><button id="refresh" title="Refresh" aria-label="Refresh"></button><button id="logout" title="Lock dashboard" aria-label="Lock dashboard"></button></div>
     </div></header>
-    <main class="wrap"><div role="status" id="notice"></div><div id="page"></div></main>
+    <main class="wrap"><div id="disconnected" role="status" hidden>Live updates disconnected. <button id="reconnect">Reconnect</button></div><div role="status" id="notice"></div><div id="page"></div></main>
   </div>
   <div id="loading" role="status">Loading experiments…</div>
   <dialog id="drawer" aria-label="Run details"></dialog>
   <div id="tip" hidden></div>
 <script>"use strict";
+
+// Each sign-in owns one connection and one queue of index reads. Nothing runs
+// periodically. Reconnects use new tickets and stop after three failed opens.
+function liveFeed({url, ticket, read, disconnected}) {
+  let socket = null, opening = false, closed = false, failures = 0;
+  let busy = false, dirty = false, queued = false, lastRevision = null;
+
+  function requestRead() {
+    if (closed) return;
+    dirty = true;
+    if (busy || queued) return;
+    queued = true;
+    queueMicrotask(async () => {
+      queued = false;
+      if (closed) return;
+      dirty = false;
+      busy = true;
+      try {
+        await read();
+      } finally {
+        busy = false;
+        if (dirty) requestRead();
+      }
+    });
+  }
+
+  function retry() {
+    if (closed) return;
+    if (++failures < 3) {
+      connect();
+    } else {
+      disconnected(true);
+      requestRead(); // Still allow a read-only snapshot when push is unavailable.
+    }
+  }
+
+  async function connect() {
+    if (opening || socket || closed) return;
+    opening = true;
+    let ws;
+    try {
+      const secret = await ticket();
+      if (closed) return;
+      ws = new WebSocket(url, ['sep.v1', secret]);
+      socket = ws;
+    } catch {
+      opening = false;
+      retry();
+      return;
+    }
+    opening = false;
+    ws.onopen = () => {
+      if (socket !== ws || closed) return;
+      if (ws.protocol !== 'sep.v1') {
+        ws.close();
+        return;
+      }
+      disconnected(false);
+      requestRead(); // Subscribe before taking a snapshot, including on reconnect.
+    };
+    ws.onmessage = event => {
+      if (socket !== ws || closed || ws.protocol !== 'sep.v1') return;
+      let revision;
+      try { ({revision} = JSON.parse(event.data)); } catch { return; }
+      if (!Number.isSafeInteger(revision) || revision < 0 || revision === lastRevision) return;
+      failures = 0;
+      lastRevision = revision;
+      requestRead();
+    };
+    ws.onclose = () => {
+      if (socket !== ws || closed) return;
+      socket = null;
+      retry();
+    };
+  }
+
+  return {
+    wake() {
+      if (closed || opening) return;
+      failures = 0;
+      if (socket?.readyState === WebSocket.OPEN && socket.protocol === 'sep.v1') requestRead();
+      else connect();
+    },
+    close() {
+      closed = true;
+      socket?.close();
+      socket = null;
+    }
+  };
+}
+
+"use strict";
+// Fixed source values. Keep printed precision, missing entries and deltas separate from live results.
+const equiCapsReferences = {
+  "1": {
+    "title": "ResNet-18 · rotation-only pre-training",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/papers/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_Pre-Trained_Capsule_Networks_ICCV_2025_paper.pdf#page=6",
+    "note": "O = 3DIEBench. T = 3DIEBench-T. Top-1 is a percentage. Colour R² closer to zero means stronger invariance.",
+    "headers": ["Method", "Top-1 · O", "Top-1 · T", "Rotation R² · O", "Rotation R² · T", "Translation R² · T", "Colour R² · O", "Colour R² · T"],
+    "rows": [
+      ["ResNet-18", "86.45", "80.13", "0.77", "0.73", "0.67", "0.99", "0.99"],
+      ["VICReg", "84.28", "74.71", "0.45", "0.39", "0.22", "0.10", "0.50"],
+      ["SimCLR", "86.73", "80.08", "0.52", "0.44", "0.25", "0.29", "0.50"],
+      ["SimCLR + AugSelf", "87.44", "80.86", "0.75", "0.69", "0.50", "0.28", "0.51"],
+      ["SEN", "86.99", "80.20", "0.51", "0.45", "0.26", "0.29", "0.47"],
+      ["EquiMod", "87.39", "80.76", "0.50", "0.43", "0.24", "0.29", "0.38"],
+      ["SIE", "82.94", "75.56", "0.73", "0.45", "0.20", "0.07", "0.46"],
+      ["CapsIE", "79.14", "75.20", "0.74", "0.60", "0.46", "0.01", "0.03"],
+      ["EquiCaps", "83.24", "76.91", "0.78", "0.73", "0.60", "0.09", "0.05"]
+    ]
+  },
+  "2": {
+    "title": "3DIEBench-T · rotation and translation",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/papers/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_Pre-Trained_Capsule_Networks_ICCV_2025_paper.pdf#page=6",
+    "note": "Changes are relative to the same method on 3DIEBench-T in Table 1.",
+    "headers": ["Method", "Top-1", "Rotation R²", "Translation R²", "Colour R²"],
+    "rows": [
+      ["SimCLR + AugSelf", "81.04 ↑ 0.18", "0.69 = 0.00", "0.64 ↑ 0.14", "0.51 = 0.00"],
+      ["SEN", "80.23 ↑ 0.03", "0.46 ↑ 0.01", "0.28 ↑ 0.02", "0.50 ↑ 0.03"],
+      ["EquiMod", "80.89 ↑ 0.13", "0.46 ↑ 0.03", "0.37 ↑ 0.13", "0.37 ↓ 0.01"],
+      ["SIE", "75.91 ↑ 0.35", "0.48 ↑ 0.03", "0.22 ↑ 0.02", "0.36 ↓ 0.10"],
+      ["CapsIE", "76.31 ↑ 1.11", "0.62 ↑ 0.02", "0.53 ↑ 0.07", "0.03 = 0.00"],
+      ["EquiCaps", "77.88 ↑ 0.97", "0.71 ↓ 0.02", "0.61 ↑ 0.01", "0.02 ↓ 0.03"]
+    ]
+  },
+  "3": {
+    "title": "Projector outputs · motion prediction",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/papers/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_Pre-Trained_Capsule_Networks_ICCV_2025_paper.pdf#page=6",
+    "note": "O = 3DIEBench. T = 3DIEBench-T. The T runs use joint pre-training.",
+    "headers": ["Method", "Rotation R² · O", "Rotation R² · T", "Translation R² · T"],
+    "rows": [
+      ["VICReg", "0.24", "0.24", "0.00"],
+      ["SimCLR", "0.24", "0.24", "0.00"],
+      ["SimCLR + AugSelf", "0.24", "0.24", "0.00"],
+      ["SEN", "0.24", "0.24", "0.00"],
+      ["EquiMod", "0.24", "0.24", "0.22"],
+      ["SIE", "0.60", "0.34", "0.00"],
+      ["CapsIE", "0.71", "0.58", "0.26"],
+      ["EquiCaps", "0.73", "0.61", "0.33"]
+    ]
+  },
+  "4": {
+    "title": "Pose retrieval and prediction error",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/papers/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_Pre-Trained_Capsule_Networks_ICCV_2025_paper.pdf#page=7",
+    "note": "Higher MRR and hit rates are better. Lower PRE is better. R and T in PRE denote rotation and translation. 3DIEBench-T uses joint pre-training.",
+    "headers": ["Dataset", "Method", "MRR train/all", "MRR val/all", "H@1 train/all", "H@1 val/all", "H@5 train/all", "H@5 val/all", "PRE train/train · R", "PRE train/train · T", "PRE val/val · R", "PRE val/val · T", "PRE val/all · R", "PRE val/all · T"],
+    "rows": [
+      ["3DIEBench", "SEN", "0.09", "0.09", "0.02", "0.02", "0.10", "0.10", "0.61", "–", "0.61", "–", "0.61", "–"],
+      ["3DIEBench", "EquiMod", "0.09", "0.09", "0.02", "0.02", "0.10", "0.10", "0.61", "–", "0.61", "–", "0.61", "–"],
+      ["3DIEBench", "SIE", "0.51", "0.41", "0.41", "0.30", "0.60", "0.51", "0.26", "–", "0.29", "–", "0.27", "–"],
+      ["3DIEBench", "CapsIE", "0.60", "0.47", "0.50", "0.36", "0.71", "0.58", "0.17", "–", "0.21", "–", "0.20", "–"],
+      ["3DIEBench", "EquiCaps", "0.68", "0.60", "0.55", "0.48", "0.84", "0.73", "0.13", "–", "0.18", "–", "0.17", "–"],
+      ["3DIEBench-T", "SEN", "0.09", "0.09", "0.02", "0.02", "0.10", "0.10", "0.61", "2.71", "0.62", "2.72", "0.62", "2.72"],
+      ["3DIEBench-T", "EquiMod", "0.13", "0.12", "0.03", "0.03", "0.18", "0.15", "0.58", "2.47", "0.59", "2.51", "0.59", "2.50"],
+      ["3DIEBench-T", "SIE", "0.15", "0.14", "0.06", "0.05", "0.20", "0.18", "0.54", "2.73", "0.54", "2.72", "0.54", "2.73"],
+      ["3DIEBench-T", "CapsIE", "0.46", "0.37", "0.35", "0.26", "0.55", "0.47", "0.29", "2.45", "0.31", "2.48", "0.30", "2.46"],
+      ["3DIEBench-T", "EquiCaps", "0.59", "0.51", "0.48", "0.41", "0.70", "0.62", "0.30", "2.34", "0.35", "2.41", "0.33", "2.38"]
+    ]
+  },
+  "A.5": {
+    "title": "3DIEBench · rotation R² by epoch",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=2",
+    "note": "Rotation-only pre-training.",
+    "headers": ["Method", "100", "500", "1000", "1500", "2000"],
+    "rows": [
+      ["VICReg", "0.28", "0.46", "0.46", "0.46", "0.45"],
+      ["SimCLR", "0.42", "0.48", "0.49", "0.51", "0.52"],
+      ["SimCLR + AugSelf", "0.50", "0.71", "0.74", "0.75", "0.75"],
+      ["SEN", "0.39", "0.48", "0.49", "0.50", "0.51"],
+      ["EquiMod", "0.40", "0.48", "0.49", "0.49", "0.50"],
+      ["SIE", "0.29", "0.68", "0.72", "0.73", "0.73"],
+      ["CapsIE", "0.31", "0.68", "0.75", "0.75", "0.74"],
+      ["EquiCaps", "0.75", "0.78", "0.78", "0.78", "0.78"]
+    ]
+  },
+  "A.6": {
+    "title": "3DIEBench · top-1 (%) by epoch",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=2",
+    "note": "Rotation-only pre-training.",
+    "headers": ["Method", "100", "500", "1000", "1500", "2000"],
+    "rows": [
+      ["VICReg", "49.12", "79.40", "83.12", "84.43", "84.28"],
+      ["SimCLR", "72.58", "84.00", "85.87", "86.61", "86.73"],
+      ["SimCLR + AugSelf", "73.50", "84.57", "86.51", "87.08", "87.44"],
+      ["SEN", "67.24", "82.36", "85.29", "86.45", "86.99"],
+      ["EquiMod", "73.19", "84.89", "86.36", "87.00", "87.39"],
+      ["SIE", "51.49", "77.59", "81.05", "82.12", "82.94"],
+      ["CapsIE", "46.12", "72.60", "78.68", "79.54", "79.35"],
+      ["EquiCaps", "75.44", "81.10", "82.36", "82.82", "83.24"]
+    ]
+  },
+  "A.7": {
+    "title": "3DIEBench-T · rotation R² by epoch",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=2",
+    "note": "Joint rotation and translation pre-training.",
+    "headers": ["Method", "100", "500", "1000", "1500", "2000"],
+    "rows": [
+      ["VICReg", "0.25", "0.24", "0.25", "0.36", "0.39"],
+      ["SimCLR", "0.37", "0.44", "0.44", "0.45", "0.44"],
+      ["SimCLR + AugSelf", "0.41", "0.63", "0.67", "0.68", "0.69"],
+      ["SEN", "0.34", "0.46", "0.46", "0.46", "0.46"],
+      ["EquiMod", "0.38", "0.46", "0.46", "0.45", "0.46"],
+      ["SIE", "0.26", "0.44", "0.47", "0.48", "0.48"],
+      ["CapsIE", "0.25", "0.49", "0.62", "0.62", "0.62"],
+      ["EquiCaps", "0.54", "0.70", "0.71", "0.70", "0.71"]
+    ]
+  },
+  "A.8": {
+    "title": "3DIEBench-T · top-1 (%) by epoch",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=2",
+    "note": "Joint rotation and translation pre-training.",
+    "headers": ["Method", "100", "500", "1000", "1500", "2000"],
+    "rows": [
+      ["VICReg", "31.50", "19.46", "31.80", "66.60", "74.71"],
+      ["SimCLR", "67.56", "78.32", "79.52", "79.87", "80.08"],
+      ["SimCLR + AugSelf", "66.02", "78.80", "80.04", "80.77", "81.04"],
+      ["SEN", "59.64", "77.11", "79.17", "79.66", "80.23"],
+      ["EquiMod", "69.02", "79.31", "80.38", "80.85", "80.89"],
+      ["SIE", "44.97", "67.72", "73.92", "75.58", "75.91"],
+      ["CapsIE", "37.22", "65.14", "74.13", "75.63", "76.31"],
+      ["EquiCaps", "62.00", "75.87", "77.31", "77.45", "77.88"]
+    ]
+  },
+  "A.9": {
+    "title": "EquiCaps capsule count",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=3",
+    "note": "O = 3DIEBench. T = 3DIEBench-T. † indicates joint rotation and translation pre-training.",
+    "headers": ["Capsules", "Top-1 · O", "Top-1 · T", "Top-1 · T†", "Rotation R² · O", "Rotation R² · T", "Rotation R² · T†", "Translation R² · T", "Translation R² · T†", "Colour R² · O", "Colour R² · T", "Colour R² · T†"],
+    "rows": [
+      ["16", "81.89", "73.86", "74.13", "0.77", "0.71", "0.67", "0.57", "0.56", "0.13", "0.04", "0.04"],
+      ["32", "83.24", "76.91", "77.88", "0.78", "0.73", "0.71", "0.60", "0.61", "0.09", "0.05", "0.02"],
+      ["64", "83.66", "77.96", "78.80", "0.79", "0.74", "0.71", "0.53", "0.64", "0.05", "0.01", "0.01"]
+    ]
+  },
+  "A.10": {
+    "title": "3DIEBench · loss components",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=3",
+    "note": "Zcat regularises concatenated pose and activation features. Zpose regularises pose only.",
+    "headers": ["Method", "Linv", "LME-MAX", "Lequi", "Lreg", "Top-1", "Rotation R²", "Colour R²"],
+    "rows": [
+      ["EquiCaps OnlyEqui", "-", "-", "✓", "Zpose", "81.68", "0.78", "0.01"],
+      ["EquiCaps w/o LME−MAX & Linv", "-", "-", "✓", "Zcat", "82.40", "0.78", "0.04"],
+      ["EquiCaps OnlyEqui w/ LME−MAX", "-", "✓", "✓", "Zpose", "81.61", "0.78", "0.06"],
+      ["EquiCaps w/o Linv", "-", "✓", "✓", "Zcat", "81.43", "0.78", "0.06"],
+      ["EquiCaps", "✓", "✓", "✓", "Zcat", "83.24", "0.78", "0.09"]
+    ]
+  },
+  "A.11": {
+    "title": "Objaverse-LVIS · frozen and fine-tuned ResNet-18",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=4",
+    "note": "The paper reports five evaluations. Rotation values use the printed 0–100 scale.",
+    "headers": ["Method", "Frozen top-1", "Frozen rotation R² ×100", "Fine-tuned top-1", "Fine-tuned rotation R² ×100"],
+    "rows": [
+      ["VICReg", "80.43±1.11", "29.06±0.79", "90.22±0.70", "62.06±1.17"],
+      ["SimCLR", "83.44±0.88", "28.80±0.34", "91.08±0.72", "63.36±1.10"],
+      ["AugSelf", "83.87±0.38", "29.80±1.49", "90.75±0.70", "63.69±0.88"],
+      ["SEN", "82.90±1.17", "29.51±1.14", "90.86±0.38", "63.61±1.52"],
+      ["EquiMod", "83.76±0.45", "29.58±1.25", "89.89±0.24", "62.84±1.09"],
+      ["SIE", "75.27±1.26", "28.96±0.49", "89.78±0.66", "61.85±0.70"],
+      ["CapsIE", "72.58±0.85", "43.32±1.39", "90.75±0.45", "63.60±0.95"],
+      ["EquiCaps", "78.82±0.61", "49.46±0.91", "92.80±0.61", "65.14±1.12"]
+    ]
+  },
+  "A.12": {
+    "title": "MOVi-E · DETR transfer",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=4",
+    "note": "DETR uses a frozen ResNet-50 pre-trained on 3DIEBench.",
+    "headers": ["Method", "Top-1", "Rotation R²", "mAP", "mAP50", "mAP75"],
+    "rows": [
+      ["SIE", "73.7", "0.20", "26.47", "41.83", "28.26"],
+      ["CapsIE", "73.3", "0.21", "27.03", "41.97", "29.84"],
+      ["EquiCaps", "75.2", "0.24", "30.91", "48.74", "33.58"]
+    ]
+  },
+  "A.13": {
+    "title": "3DIEBench · pre-training cost",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=6",
+    "note": "ResNet-18, rotation only, batch 1024, three 80 GB A100s. Timed over 1,000 steps after 1,000 warmup steps.",
+    "headers": ["Method", "Parameters (M)", "Seconds per iteration", "GFLOPs"],
+    "rows": [
+      ["VICReg", "20.6", "0.64", "12.3"],
+      ["SimCLR", "20.6", "0.65", "12.3"],
+      ["SimCLR + AugSelf", "22.7", "0.74", "12.3"],
+      ["SEN", "24.8", "0.65", "12.3"],
+      ["EquiMod", "14.6", "0.65", "12.3"],
+      ["SIE", "20.1", "0.65", "12.3"],
+      ["CapsIE", "32.6", "1.16", "12.9"],
+      ["EquiCaps", "18.6", "0.90", "12.7"]
+    ]
+  },
+  "A.14": {
+    "title": "3DIEBench-T · sampling ranges",
+    "source": "https://openaccess.thecvf.com/content/ICCV2025/supplemental/Konstantinou_EquiCaps_Predictor-Free_Pose-Aware_ICCV_2025_supplemental.pdf#page=6",
+    "note": "Dataset specification. Angles are in radians.",
+    "headers": ["Parameter", "Minimum", "Maximum"],
+    "rows": [
+      ["Object rotation X", "−π/2", "π/2"],
+      ["Object rotation Y", "−π/2", "π/2"],
+      ["Object rotation Z", "−π/2", "π/2"],
+      ["Object translation X", "−0.5", "0.5"],
+      ["Object translation Y", "−0.5", "0.5"],
+      ["Object translation Z", "−0.5", "0.5"],
+      ["Floor hue", "0", "1"],
+      ["Light hue", "0", "1"],
+      ["Light θ", "0", "π/4"],
+      ["Light ϕ", "0", "2π"]
+    ]
+  },
+  "arXiv A.11": {
+    "title": "ViT-Tiny/16 · rotation-only pre-training",
+    "source": "https://arxiv.org/pdf/2506.09895#page=15",
+    "note": "O = 3DIEBench. T = 3DIEBench-T. Separate preprint table.",
+    "headers": ["Method", "Top-1 · O", "Top-1 · T", "Rotation R² · O", "Rotation R² · T", "Translation R² · T", "Colour R² · O", "Colour R² · T"],
+    "rows": [
+      ["ViT-Tiny/16", "84.70", "76.57", "0.78", "0.73", "0.68", "0.99", "0.99"],
+      ["SIE", "78.49", "62.97", "0.39", "0.30", "0.11", "0.23", "0.38"],
+      ["CapsIE", "61.80", "39.01", "0.33", "0.26", "0.10", "0.31", "0.61"],
+      ["EquiCaps", "84.14", "76.25", "0.71", "0.69", "0.50", "0.06", "0.13"]
+    ]
+  },
+  "arXiv A.12a": {
+    "title": "3DIEBench-T · rotation only, base frame",
+    "source": "https://arxiv.org/pdf/2506.09895#page=15",
+    "note": "Translation is evaluated in the base frame with ResNet-18.",
+    "headers": ["Method", "Top-1", "Rotation R²", "Translation R²", "Colour R²"],
+    "rows": [
+      ["ResNet-18", "80.13", "0.73", "0.99", "0.99"],
+      ["VICReg", "74.71", "0.39", "0.81", "0.50"],
+      ["SimCLR", "80.08", "0.44", "0.76", "0.50"],
+      ["SimCLR + AugSelf", "80.86", "0.69", "0.85", "0.51"],
+      ["SEN", "80.20", "0.45", "0.79", "0.47"],
+      ["EquiMod", "80.76", "0.43", "0.72", "0.38"],
+      ["SIE", "75.56", "0.45", "0.69", "0.46"],
+      ["CapsIE", "75.20", "0.60", "0.85", "0.03"],
+      ["EquiCaps", "76.91", "0.73", "0.88", "0.05"]
+    ]
+  },
+  "arXiv A.12b": {
+    "title": "3DIEBench-T · joint pre-training, base frame",
+    "source": "https://arxiv.org/pdf/2506.09895#page=15",
+    "note": "Changes are relative to preprint A.12a. Translation uses the base frame.",
+    "headers": ["Method", "Top-1", "Rotation R²", "Translation R²", "Colour R²"],
+    "rows": [
+      ["SimCLR + AugSelf", "80.49 (↓ 0.37)", "0.68 (↓ 0.01)", "0.98 (↑ 0.13)", "0.48 (↓ 0.03)"],
+      ["SEN", "80.24 (↑ 0.04)", "0.45 (= 0.00)", "0.78 (↓ 0.01)", "0.48 (↑ 0.01)"],
+      ["EquiMod", "80.55 (↓ 0.21)", "0.45 (↑ 0.02)", "0.98 (↑ 0.26)", "0.37 (↓ 0.01)"],
+      ["SIE", "73.40 (↓ 2.16)", "0.42 (↓ 0.03)", "0.98 (↑ 0.29)", "0.39 (↓ 0.07)"],
+      ["CapsIE", "72.88 (↓ 2.32)", "0.33 (↓ 0.27)", "0.96 (↑ 0.11)", "0.05 (↑ 0.02)"],
+      ["EquiCaps", "77.88 (↑ 0.97)", "0.71 (↓ 0.02)", "0.91 (↑ 0.03)", "0.02 (↓ 0.03)"]
+    ]
+  }
+};
+
+"use strict";
+
+// A wildcard refers only to the three scheduled training seeds. An explicit
+// -s0 is a seed-matched control even when the same model also has seeds 1 and 2.
+function score(plan, metric, options = {}) {
+  return {plan, metric, ...options};
+}
+
+function planIds(plan) {
+  return plan.endsWith('-s*') ? [0, 1, 2].map(seed => plan.slice(0, -1) + seed) : [plan];
+}
+
+function sheetPlans(sheet) {
+  const ids = new Set();
+  for (const field of sheet.rows.flat()) {
+    if (!field?.plan) continue;
+    for (const plan of [field.plan, field.versus].filter(Boolean)) {
+      for (const id of planIds(plan)) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+function studyRuns(sheet, rows) {
+  const ids = sheetPlans(sheet);
+  return rows.filter(r => {
+    const id = r.plan_id;
+    if (!ids.has(id) || typeof r.protocol !== 'string' || !r.protocol.trim()) return false;
+    const seed = Number(id.match(/-s([012])(?:-|$)/)?.[1] ?? 0);
+    const target = /-cost$|-e2000-/.test(id) ? 1 : id.startsWith('M-') ? 200 :
+      /^L-.*-(scratch|transfer)-/.test(id) ? 300 : 2000;
+    const dataset = id.endsWith('-cost') ? 'synthetic' : id.startsWith('M-') ? 'movi' :
+      id.startsWith('L-') ? 'lvis' : /^(X-)?O-/.test(id) ? '3diebench' : '3dieb-t';
+    const verified = Array.isArray(r.verified_epochs) && r.verified_epochs.includes(target);
+    return r.metadata?.seed === seed && (!r.metadata.dataset || r.metadata.dataset === dataset) &&
+      r.progress?.target === target && Number.isInteger(r.progress.epoch) &&
+      r.progress.epoch >= 0 && r.progress.epoch <= target &&
+      (r.paper_ready === true || sheet.milestones) &&
+      (['complete', 'partial', 'evaluating', 'training'].includes(r.status) ||
+       (verified && ['failed', 'queued'].includes(r.status)));
+  });
+}
+
+function seedEstimate(values, digits, count, suffix) {
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const format = x => x.toFixed(digits) + suffix;
+  let text = format(mean);
+  if (values.length > 1) {
+    const variance = values.reduce((s, x) => s + (x - mean) ** 2, 0) / (values.length - 1);
+    text += ' ± ' + format(Math.sqrt(variance));
+  }
+  if (count > 1) text += ' (' + values.length + '/' + count + ')';
+  return text;
+}
+
+// Protocols include the dataset fingerprint. Resolve each cell independently
+// so one row can span two datasets without pooling incompatible observations.
+function evaluateSheet(sheet, rows, detail) {
+  const runs = studyRuns(sheet, rows);
+  const protocols = [...new Set(runs.map(r => r.protocol))].sort();
+  const tag = p => 'P' + (protocols.indexOf(p) + 1);
+  const indexed = new Map();
+  for (const run of runs) {
+    const id = run.plan_id;
+    if (!indexed.has(id)) indexed.set(id, []);
+    indexed.get(id).push(run);
+  }
+
+  function read(run, epoch) {
+    if (!epoch || epoch === run.progress.target) {
+      return run.paper_ready === true && run.progress.epoch === run.progress.target ? run.summary : null;
+    }
+    if (run.progress.epoch < epoch) return null;
+    return detail(run)?.checkpoints?.find(c => c.epoch === epoch && c.status === 'complete')?.summary;
+  }
+
+  let conflict = false;
+  function measure(field) {
+    if (!field?.plan) return field;
+    const {plan, metric, factor = 1, digits = 3, suffix = '', epoch, versus, deltaOnly} = field;
+    const ids = planIds(plan);
+    const other = versus && planIds(versus);
+    const results = [];
+    for (const protocol of protocols) {
+      let duplicate = false;
+      function observation(id) {
+        const values = (indexed.get(id) || []).filter(r => r.protocol === protocol)
+          .map(r => read(r, epoch)).filter(Boolean);
+        if (values.length > 1) duplicate = true;
+        const value = values[0]?.[metric];
+        return Number.isFinite(value) ? value * factor : null;
+      }
+      const xs = [], differences = [];
+      for (const [i, id] of ids.entries()) {
+        const v = observation(id);
+        if (v === null) continue;
+        xs.push(v);
+        if (other) {
+          const baseline = observation(other[i]);
+          if (baseline !== null) differences.push(v - baseline);
+        }
+      }
+      const estimate = values => seedEstimate(values, digits, ids.length, suffix);
+      let text = '';
+      if (duplicate) {
+        conflict = true;
+        text = 'Conflict';
+      } else if (deltaOnly) {
+        if (differences.length) text = estimate(differences);
+      } else if (xs.length) {
+        text = estimate(xs);
+        if (differences.length) text += ' · Δ ' + estimate(differences);
+      }
+      if (text) results.push([tag(protocol), text]);
+    }
+    if (results.length < 2) return results[0]?.[1] ?? '';
+    return results.map(([id, value]) => id + ' ' + value).join(' / ');
+  }
+
+  return {values: sheet.rows.map(row => row.map(measure)), runs, tag, conflict};
+}
+
+"use strict";
+
+// The fixed rows come from the cited PDFs. Only score() fields below can be
+// filled by the feed. O = original, R = T rotation only, J = T joint motion.
+const paperSheets = (() => {
+  const sheets = {};
+  const trained = {SEP:'SEP', EC:'EquiCaps'};
+  const methods = {...trained, SEQJEPA:'seq-JEPA', SEN:'SEN'};
+  const top = 'backbone_classification_top1', rot = 'backbone_rotation';
+  const translation = 'backbone_object_translation', base = 'backbone_base_translation';
+  const hue = 'backbone_hue_combined';
+  const epochs = [100,500,1000,1500,2000];
+  const methodRows = (list, cells) => Object.entries(list).map(([m,name]) => [name, ...cells(m)]);
+  const groups = (specs, m) => specs.map(([group,key]) => {
+    if (group === 'R' && !trained[m]) return '–';
+    return score(group+'-'+m+'-s*',key);
+  });
+  function reference(id, rows, caution = '', milestones = false) {
+    const ref = equiCapsReferences[id];
+    sheets[id] = {
+      title:ref.title, headers:ref.headers, rows, reference:ref, caution, milestones,
+      section:id.startsWith('arXiv') ? 'Preprint' : 'ICCV'
+    };
+  }
+  const rotation = [['O',top],['R',top],['O',rot],['R',rot],['R',translation],['O',hue],['R',hue]];
+  const joint = [top,rot,translation,hue];
+  const projector = [['O','projector_rotation'],['J','projector_rotation'],['J','projector_object_translation']];
+  const ranks = ['mrr','hits_at_1','hits_at_5'].flatMap(k => ['train','val'].map(s => 'retrieval_'+s+'_'+k));
+  const pre = ['train-train','val-val','val-all'].flatMap(g =>
+    ['rotation','translation'].map(k => 'retrieval_'+g+'_'+k+'_pre'));
+  const retrieval = [...ranks,...pre];
+
+  reference('1', methodRows(methods, m => groups(rotation,m)),
+    'The predictor runs cover original 3DIEBench here. Their joint T results belong in Table 2.');
+  reference('2', methodRows(methods, m => joint.map(k =>
+    score('J-'+m+'-s*', k, {versus: trained[m] ? 'R-'+m+'-s*' : undefined}))),
+    'Δ uses matched joint minus rotation-only seeds from the same protocol. The predictor runs have no rotation-only T control.');
+  reference('3', methodRows(methods, m => groups(projector,m)),
+    'The seq-JEPA projector is the single-view transformer aggregate. SEN uses its projection.');
+  reference('4', ['O','J'].flatMap(g => Object.entries(methods).map(([m,name]) =>
+    [g === 'O' ? '3DIEBench' : '3DIEBench-T', name, ...retrieval.map(k =>
+      g === 'O' && k.endsWith('translation_pre') ? '–' : score(g+'-'+m+'-s*', k))])),
+    'Local translation PRE uses squared latent units. Its scale relative to the paper is unresolved. Keep the two series separate.');
+
+  for (const [id,group,key] of [['A.5','O',rot],['A.6','O',top],['A.7','J',rot],['A.8','J',top]]) {
+    reference(id, methodRows(methods, m => epochs.map(epoch => score(group+'-'+m+'-s*',key,{epoch}))),
+      'Only completed checkpoint probes contribute. Each epoch has its own seed count.', true);
+  }
+
+  const widths = [['O',top],['R',top],['J',top],['O',rot],['R',rot],['J',rot],
+    ['R',translation],['J',translation],['O',hue],['R',hue],['J',hue]];
+  reference('A.9', [16,32,64].flatMap(n => Object.entries(trained).map(([m,name]) =>
+    [name+' · '+n, ...widths.map(([g,k]) => score(g+'-'+m+(n === 32 ? '' : '-n'+n)+'-s0',k))])),
+    'SEP counts output poses. All three widths use seed 0, including the 32-output control.');
+
+  const losses = ['inv0-me0-pose','inv0-me0-cat','inv0-me1-pose','inv0-me1-cat',''];
+  reference('A.10', losses.flatMap((loss,i) => methodRows(trained, m => [
+    ...equiCapsReferences['A.10'].rows[i].slice(1,5),
+    ...[top,rot,hue].map(k => score('O-'+m+(loss ? '-'+loss : '')+'-s0',k))
+  ])), 'Seed 0 for each loss setting and the full recipe.');
+
+  reference('A.11', methodRows(trained, m => ['scratch','transfer'].flatMap(route => [
+    score('L-'+m+'-'+route+'-class-s0','top1_pct'),
+    score('L-'+m+'-'+route+'-rot-s0','rotation_r2',{factor:100})
+  ])), 'Local results use one seed on reconstructed splits. We multiply local rotation R² by 100 to follow the apparent printed scale.');
+  reference('A.12', methodRows(trained, m =>
+    ['top1_pct','rotation_r2','map_pct','ap50_pct','ap75_pct'].map(k => score('M-'+m+'-detr-s0',k))),
+    'One seed on the reconstructed MOVi-E task.');
+  reference('A.13', methodRows(trained, m => [
+    score('O-'+m+'-cost','total',{factor:1e-6}),
+    score('O-'+m+'-cost','seconds_per_iteration',{digits:5}),
+    score('O-'+m+'-cost','forward_flops_per_image_total',{factor:1e-9})
+  ]), 'Local measurements use one GPU and synthetic pairs. Total parameters include online heads. GFLOPs cover one forward image. Hardware and counting conventions differ.');
+  reference('A.14', []);
+
+  reference('arXiv A.11', methodRows(trained, m => rotation.map(([g,k]) => score(g+'-'+m+'-vit-s0',k))),
+    'ViT-Tiny/16 trained from scratch. One seed per method and dataset.');
+  for (const [id,g] of [['arXiv A.12a','R'],['arXiv A.12b','B']]) {
+    reference(id, methodRows(trained, m => [top,rot,base,hue].map(k => score(g+'-'+m+'-s0', k,
+      {versus:g === 'B' ? 'R-'+m+'-s0' : undefined}))), 'Base-frame probes use seed 0.');
+  }
+  // These sheets have no printed numbers. Keep the design visible even if the
+  // private index is empty or predictor training has not been enabled.
+  function study(id, title, headers, rows, note, milestones = false) {
+    sheets[id] = {section:'Experiments', title, headers, rows, caution:note, milestones};
+  }
+  const mainKeys = [top,rot,translation,hue];
+  const mainLabels = ['Top-1 (%)','Rotation R²','Translation R²','Colour R²'];
+  const datasets = {O:'3DIEBench', J:'3DIEBench-T · joint', R:'3DIEBench-T · rotation'};
+  const pairs = ['O','J'];
+  const across = (g,k,options) => Object.keys(methods).map(m =>
+    g === 'R' && !trained[m] ? '–' : score(g+'-'+m+'-s*', k, options));
+  const comparable = (g,k) => g !== 'O' || !k.includes('translation');
+  const matrix = (gs,keys,labels) => gs.flatMap(g => keys.flatMap((k,i) =>
+    comparable(g,k) ? [[datasets[g], labels[i], ...across(g,k)]] : []));
+  const columns = ['Training','Metric',...Object.values(methods)];
+  study('backbone','Matched backbone probes',columns,
+    matrix([...pairs,'R'],mainKeys,mainLabels),
+    'Fresh global backbone probes. Only SEP and EquiCaps have T rotation-only runs.');
+  study('projector','Matched projector probes',columns,
+    matrix(pairs,['projector_full_classification_top1','projector_rotation','projector_object_translation'],
+      ['Projector top-1 (%)','Rotation R²','Translation R²']),
+    'The seq-JEPA readout uses its 640-dimensional single-view aggregate. SEN uses a 2,048-dimensional projection.');
+  study('retrieval','Matched retrieval and PRE',columns,
+    matrix(pairs,retrieval,equiCapsReferences['4'].headers.slice(2)),
+    'MRR and Hits are fractions. Translation PRE is in squared latent units.');
+  study('curves','Convergence across methods',['Training','Epoch',...columns.slice(1)],
+    pairs.flatMap(g => epochs.flatMap(epoch => [top,rot].map((k,i) =>
+      [datasets[g],String(epoch),mainLabels[i],...across(g,k,{epoch})]))),
+    'Each entry uses the completed probe at that epoch.', true);
+  study('paired','Paired differences by training seed',
+    ['Training','Metric','SEP − EquiCaps','SEP − seq-JEPA','SEP − SEN'],
+    pairs.flatMap(g => [...mainKeys,'retrieval_val_mrr'].flatMap((k,i) =>
+      comparable(g,k) ? [[datasets[g],mainLabels[i] || 'Validation MRR',
+        ...['EC','SEQJEPA','SEN'].map(m => score(g+'-SEP-s*',k,{versus:g+'-'+m+'-s*',deltaOnly:true}))]] : [])),
+    'Mean of within-seed differences. Classification differences are in percentage points.');
+
+  const localKeys = [top,rot,translation,'retrieval_val_mrr','retrieval_val_hits_at_1',
+    'direct_rotation_geodesic_median_deg','direct_translation'];
+  const controls = (id,title,plans) => study(id,title,
+    ['Configuration',...mainLabels.slice(0,3),'Val MRR','H@1','Median angle (°)','Direct translation R²'],
+    plans.map(([name,plan]) => [name,...localKeys.map(k =>
+      comparable(plan.includes('O-') ? 'O' : 'J',k) ? score(plan,k) : '–')]),
+    'One matched training seed per setting. Readouts appear when their evaluation finishes.');
+  const standard = ['SEP · both decoders','J-SEP-s0'];
+  controls('controls','Head and objective crossover',[
+    ['Routed · original objective','J-EC-s0'],['Routed · SEP objective','X-J-caps-sep-s0'],
+    ['Spatial · original objective','X-J-spatial-original-s0'],['Spatial · SEP objective','J-SEP-s0']
+  ]);
+  controls('decoders','Direct decoding losses',[
+    ['Neither','X-J-neither-s0'],['Rotation only','X-J-rot-only-s0'],
+    ['Translation only','X-J-trans-only-s0'],standard
+  ]);
+  controls('pooling','Pose count and pooling',[
+    ['32 · independent masks','J-SEP-s0'],['32 · shared mask','X-J-shared-s0'],
+    ['32 · uniform','X-J-uniform-s0'],['1 · 4×4','X-J-single-s0'],['1 · 128×4','X-J-wide-s0']
+  ]);
+  controls('objective','Invariant loss and regularisation',[
+    standard,['Without ME-MAX','X-J-no-me-s0'],['Cosine · 32 poses','X-J-cos32-s0'],
+    ['Pose SD target 1','X-J-std1-s0'],['Original covariance','X-J-ec-cov-s0']
+  ]);
+  controls('batch','Batch size',pairs.flatMap(g => Object.entries(trained).flatMap(([m,name]) =>
+    [256,1024].map(n => [datasets[g]+' · '+name+' · '+n,
+      n === 256 ? g+'-'+m+'-s0' : 'X-'+g+'-'+m+'-b1024-s0']))));
+
+  const anchors = pairs.flatMap(g => Object.entries(trained).map(([m,name]) =>
+    [datasets[g]+' / '+name,g+'-'+m+'-s*']));
+  function measures(id,title,plans,labels,keys,note) {
+    function field(plan, entry) {
+      const [key, options] = typeof entry === 'string' ? [entry] : entry;
+      if (plan.startsWith('O-') && (key.includes('translation') || key.includes('residual_pca'))) return '–';
+      if (plan.startsWith('L-') && key.includes('ap')) return '–';
+      if (plan.endsWith('-neighbors') && key === 'mean_angular_error_deg') return '–';
+      if (plan.includes('-EC-') && key.startsWith('learned_pool_')) return '–';
+      return score(plan,key,options);
+    }
+    study(id,title,['Experiment',...labels],plans.map(([name,plan]) =>
+      [name,...keys.map(k => field(plan,k))]), note);
+  }
+  measures('readouts','Classification by readout',anchors,
+    ['Saved','Fresh global','Learned pool','Invariant','Pose','Full projector'],
+    ['saved_classifier_top1',top,'learned_pool_classification_top1','projector_activations_classification_top1',
+      'projector_pose_classification_top1','projector_full_classification_top1'],
+    'Top-1 in percent. Learned pooling requires a trained spatial mask.');
+  measures('direct','Direct motion estimates',anchors,
+    ['Median (°)','Mean (°)','P90 (°)','Within 5° (%)','Within 15° (%)','Translation R²','Mean distance'],
+    ['direct_rotation_geodesic_median_deg','direct_rotation_geodesic_mean_deg','direct_rotation_geodesic_p90_deg',
+      'direct_rotation_accuracy_within_5deg','direct_rotation_accuracy_within_15deg','direct_translation','direct_translation_mean_distance'],
+    'The original dataset has no translation targets.');
+  measures('spatial','Translation by spatial readout',
+    ['J','R','B'].flatMap(g => Object.entries(trained).map(([m,name]) =>
+      [({J:'Joint',R:'Rotation',B:'Base frame'})[g]+' / '+name,g+'-'+m+(g==='B'?'-s0':'-s*')])),
+    ['Global · object','Global · base','Quadrant · object','Quadrant · base','Grid · object','Grid · base'],
+    [translation,base,'quadrant_object_translation','quadrant_base_translation','grid_object_translation','grid_base_translation'],
+    'R² in the object and base frames. Grid and quadrant probes arrive with the archive evaluation.');
+  measures('gram','Classification from pose matrices',anchors,
+    ['Unit trace','PCA 32','Residual PCA 32','Gram + residual PCA 32'],
+    ['unit_trace_gram','unit_trace_gram_pca32','residual_pca32','gram_residual_pca32'].map(k => 'gram_'+k+'_classification_top1'),
+    'Archived top-1 percentages. Skipped PCA and unavailable translation residuals stay blank.');
+  const checks = [...anchors, ['Spatial · SEP · seed 0','J-SEP-s0'],['Routed · original · seed 0','J-EC-s0'],
+    ['Spatial · original · seed 0','X-J-spatial-original-s0'],['Routed · SEP · seed 0','X-J-caps-sep-s0']];
+  study('sensitivity','Retrieval sensitivity',
+    ['Experiment','Cosine','Queries','MRR','H@1','H@5'],
+    checks.flatMap(([label,plan]) => ['flattened_cosine','per_slot_cosine'].flatMap(mode =>
+      ['all','no_identity'].map(panel => [label,mode==='flattened_cosine'?'Flattened':'Per slot',
+        panel==='all'?'All':'Exclude identity',...['mrr','hits_at_1','hits_at_5'].map(k =>
+          score(plan,'sensitivity_'+mode+'_'+panel+'_'+k))]))),
+    'The last four configurations compare heads and objectives at seed 0. All 50 candidates stay in the validation gallery.');
+
+  measures('timing','Single-GPU cost and throughput',
+    [['EquiCaps','O-EC-cost'],['SEP','O-SEP-cost']],
+    ['Batch','Total parameters','Encoder + projector','Head parameters','Forward GFLOPs/image','Head GFLOPs/image',
+      'Training TFLOPs/step','Head TFLOPs/step','Pairs/s','Seconds/step','Peak GiB'],
+    [...['batch_size','total','encoder_and_projector','projector'].map(k => [k,{digits:0}]),
+      ['forward_flops_per_image_total',{factor:1e-9}],['forward_flops_per_image_projector',{factor:1e-9}],
+      ['training_flops_per_iteration_full_total',{factor:1e-12}],['training_flops_per_iteration_projector_total',{factor:1e-12}],
+      'pairs_per_second',['seconds_per_iteration',{digits:5}],['peak_allocated_bytes',{factor:2**-30}]],
+    'One GPU, 1,024 synthetic pairs, 1,000 warm-up and 1,000 measured iterations.');
+  measures('transfer','Transfer and pre-training checkpoints',
+    Object.entries(trained).flatMap(([m,name]) => [
+      [name+' · LVIS frozen probes','L-'+m+'-s0'],[name+' · MOVi-E DETR','M-'+m+'-detr-s0']
+    ]),['Top-1 (%)','Rotation R²','mAP (%)','AP50 (%)','AP75 (%)'],
+    ['top1_pct','rotation_r2','map_pct','ap50_pct','ap75_pct'],
+    'Single-seed reconstructed tasks. See A.11 for the separate LVIS frozen and fine-tuned jobs.');
+  measures('r50','ResNet-50 before transfer',
+    Object.entries(trained).map(([m,name]) => [name,'O-'+m+'-r50-s0']),
+    ['Top-1 (%)','Rotation R²','Colour R²','Val MRR'],[top,rot,hue,'retrieval_val_mrr'],
+    'Original 3DIEBench pre-training at seed 0. The downstream task is in A.12.');
+  measures('panels','Neighbour and controlled motion figures',
+    pairs.flatMap(g => Object.entries(trained).flatMap(([m,name]) =>
+      (g==='O'?['neighbors','forward','inverse']:['neighbors']).map(kind =>
+        [datasets[g]+' / '+name+' · '+kind,g+'-'+m+'-s0-e2000-'+kind]))),
+    ['Queries','Mean angular error (°)'],[['queries',{digits:0}],'mean_angular_error_deg'],
+    'Each panel uses seed 0. Angular error applies to the controlled sweeps.');
+  return sheets;
+})();
+
+"use strict";
 (() => {
 const $=id=>document.getElementById(id), page=$('page'), drawer=$('drawer');
-const remote=document.querySelector('meta[name="feed-origin"]').content;
-const origin=remote || location.origin;
+const remote=document.querySelector('meta[name="feed-url"]').content;
+const feed=remote || location.origin+'/feed/';
+const socketUrl=document.querySelector('meta[name="socket-url"]').content;
 const gated=Boolean(remote);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
@@ -171,19 +904,34 @@ for(const b of document.querySelectorAll('nav button')) b.insertAdjacentHTML('af
 $('logout').innerHTML=icon('lock'); $('refresh').innerHTML=icon('refresh'); $('logout').hidden=!gated;
 const colors=['#6953de','#0d9985','#d87637','#2673c8','#bc5482','#697388'];
 const names={
+ top1_pct:'Object top-1',rotation_r2:'Rotation R²',map_pct:'mAP',ap50_pct:'AP50',ap75_pct:'AP75',
  loss:'Training loss',online_top1:'Online top-1',online_top5:'Online top-5',online_rotation:'Online rotation R²',invariant_top1:'Invariant top-1',pose_top1:'Pose top-1',pose_rotation:'Pose rotation R²',
  backbone_classification_top1:'Backbone top-1',backbone_classification_top5:'Backbone top-5',saved_classifier_top1:'Saved top-1',saved_classifier_top5:'Saved top-5',
  backbone_rotation:'Rotation R²',backbone_object_translation:'Translation R²',backbone_base_translation:'Base translation R²',backbone_hue_combined:'Hue R²',
- projector_rotation:'Projector rotation R²',projector_object_translation:'Projector translation R²',
+ projector_full_classification_top1:'Projector top-1',projector_rotation:'Projector rotation R²',projector_object_translation:'Projector translation R²',
  retrieval_val_mrr:'Val MRR',retrieval_val_hits_at_1:'Hits@1',retrieval_val_hits_at_5:'Hits@5',retrieval_train_mrr:'Train MRR',retrieval_train_hits_at_1:'Train Hits@1',retrieval_train_hits_at_5:'Train Hits@5',
  direct_rotation_geodesic_median_deg:'Median angle',direct_translation:'Direct translation R²',direct_translation_mse:'Translation MSE',
- 'retrieval_val-val_rotation_pre':'Rotation PRE','retrieval_val-val_translation_pre':'Translation PRE'
+ 'retrieval_val-val_rotation_pre':'Val rotation PRE','retrieval_val-val_translation_pre':'Val translation PRE',
+ 'retrieval_train-train_rotation_pre':'Train rotation PRE','retrieval_train-train_translation_pre':'Train translation PRE',
+ 'retrieval_val-all_rotation_pre':'Val to all rotation PRE','retrieval_val-all_translation_pre':'Val to all translation PRE',
+ total:'Total parameters',projector:'Head parameters',batch_size:'Batch size',pairs_per_second:'Pairs/s',
+ seconds_per_iteration:'Seconds/step',peak_allocated_bytes:'Peak allocated memory (GiB)',
+ forward_flops_per_image_total:'Forward GFLOPs/image',forward_flops_per_image_projector:'Head GFLOPs/image',
+ training_flops_per_iteration_full_total:'Training TFLOPs/step',training_flops_per_iteration_projector_total:'Head TFLOPs/step'
 };
 const label=k=>names[k]||k.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
-const pct=k=>/hits_at_|_top[15]$|accuracy_within_/.test(k);
-const scale=k=>/hits_at_|^(online|invariant|pose)_top/.test(k)?100:1;
+const pct=k=>/_pct$|hits_at_|_top[15]$|accuracy_within_/.test(k);
+const timingScale={peak_allocated_bytes:2**-30,forward_flops_per_image_total:1e-9,forward_flops_per_image_projector:1e-9,
+ training_flops_per_iteration_full_total:1e-12,training_flops_per_iteration_projector_total:1e-12};
+const scale=k=>/hits_at_|^(online|invariant|pose)_top/.test(k)?100:timingScale[k]??1;
 const unit=k=>pct(k)?'%':k.endsWith('_deg')?'°':'';
-const num=(n,k)=>Number.isFinite(n)?(n*scale(k)).toFixed(unit(k)?2:3)+unit(k):'—';
+function num(n,k){
+ if(!Number.isFinite(n))return '—';
+ if(['batch_size','projector','total'].includes(k))return nice(n);
+ const value=n*scale(k);
+ if(timingScale[k]&&value>0&&value<0.001)return value.toPrecision(3);
+ return value.toFixed(unit(k)?2:3)+unit(k);
+}
 const clean=x=>String(x||'').replaceAll('_',' ').replaceAll('-',' ').replace(/\s+/g,' ').trim();
 const key=r=>r.source+'/'+r.run_id;
 function title(r){
@@ -194,22 +942,25 @@ function title(r){
  if(id.includes('global-pose-gram'))return 'Single matrix · Gram';
  if(r.plan_id?.startsWith('X-J-rot-only'))return 'SEP · rotation decoder';
  if(r.plan_id?.startsWith('J-SEP-s'))return 'SEP · joint';
+ if(predictorRun(r.plan_id))return (r.plan_id.includes('SEQJEPA')?'seq-JEPA':'SEN')+(r.plan_id.startsWith('J-')?' · joint':' · rotation');
  if(r.plan_id?.startsWith('X-J-wide-s'))return 'SEP · wide pose';
  if(r.plan_id)return r.plan_id;
  return clean(id.replace(/_s\d+(-[a-f0-9]{10})?$/,'')).replace(/^./,s=>s.toUpperCase());
 }
 const dataset=r=>({'3dieb-t':'3DIEBench-T','3diebench':'3DIEBench'}[r.metadata?.dataset]||r.metadata?.dataset||'');
 const src=r=>r.source==='arran'?'Arran':'AWS Paris';
-const subtitle=r=>[src(r),dataset(r),r.metadata?.seed!=null?'Seed '+r.metadata.seed:''].filter(Boolean).join(' · ');
+function evaluationStep(r){
+ const e=r.progress?.evaluation;
+ return e ? 'Checkpoint '+e.epoch+' · '+e.completed+'/'+e.total+' stages · '+e.last+' saved' : '';
+}
+const subtitle=r=>[src(r),dataset(r),evaluationStep(r),r.metadata?.seed!=null?'Seed '+r.metadata.seed:''].filter(Boolean).join(' · ');
 const trained=r=>r.progress.target>0&&r.progress.epoch>=r.progress.target;
 const live=r=>['training','evaluating','queued'].includes(r.status);
-const fresh=r=>Date.now()-Date.parse(r.updated_at)<15*60*1000;
 function state(r){
- if(live(r)&&!fresh(r))return 'stale';
  return r.status==='partial'&&trained(r)?'trained':r.status;
 }
-const active=r=>live(r)&&fresh(r);
-const pill=r=>`<span class="pill ${esc(state(r))}">${esc(({training:'Training',queued:'Queued',evaluating:'Evaluating',partial:'Partial',failed:'Failed',trained:'Trained',complete:'Complete',stale:'Stale'})[state(r)]||'Unknown')}</span>`;
+const active=live;
+const pill=r=>`<span class="pill ${esc(state(r))}">${esc(({training:'Training',queued:'Queued',evaluating:'Evaluating',partial:'Partial',failed:'Failed',trained:'Trained',complete:'Complete'})[state(r)]||'Unknown')}</span>`;
 const metric=(label,val)=>`<div><span class="metricname">${label}</span><strong>${val}</strong></div>`;
 const track=(fraction,c)=>`<div class="track"><span style="width:${Math.min(100,Math.max(0,100*fraction))}%;--series:${c}"></span></div>`;
 const btn=(act,body,extra='')=>`<button data-act="${act}" ${extra}>${body}</button>`;
@@ -226,12 +977,15 @@ const eta=r=>{
  return h>24?`~${Math.floor(h/24)}d ${h%24}h left`:h===0?'Under 1h left':`~${h}h left`;
 };
 const cols=['backbone_classification_top1','retrieval_val_mrr','retrieval_val_hits_at_1','direct_rotation_geodesic_median_deg'];
-let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='backbone',lastPoll=0,busy=false,generation=0;
+let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='1',session=null,generation=0;
 const chosen=new Set(),cache=new Map(),plots=new Map();
 const pending=new Map();
 let nextRead=0;
 const lookup=id=>rows.find(r=>key(r)===id);
-const extras=r=>cache.get(key(r))?.revision===r.revision?cache.get(key(r)):null;
+const extras=r=>{
+ const cached=cache.get(key(r));
+ return cached&&cached.revision===r.revision&&cached.identity===r.identity?cached:null;
+};
 const pick=id=>chosen.has(id)?chosen.delete(id):chosen.add(id);
 const pageSize=15;
 function linePlot(series,k,large=false){
@@ -289,7 +1043,7 @@ function runPage(){
  <div class="actions">${btn('csv',icon('download')+'Export CSV')}${btn('compare',icon('compare')+'Compare runs','class="primary"')}</div></div>
  <div class="row section"><div class="flex"><h2>In progress</h2><span class="counter">${activeRows.length}</span></div>
  ${activeRows.length?switcher('trend',{loss:'Loss',online_top1:'Online top-1',online_rotation:'Rotation R²'},trend):''}</div>
- <div class="cards">${activeRows.length?activeRows.map(card).join(''):'<div class="surface empty">No recent training updates.</div>'}</div>
+ <div class="cards">${activeRows.length?activeRows.map(card).join(''):'<div class="surface empty">No runs currently in progress.</div>'}</div>
  <section class="surface"><div class="table-head row"><div class="flex"><h2>Run history</h2><span class="counter">${rows.length}</span></div>
  <div class="actions"><label class="field">${icon('search')}<input id="find" type="search" value="${esc(search)}" placeholder="Search runs" aria-label="Search runs"></label>
  <select aria-label="Source" id="source">${[['all','All sources'],['arran','Arran'],['batch','AWS Paris']].map(([k,v])=>opt(k,v,source)).join('')}</select>
@@ -319,67 +1073,98 @@ function comparePage(){
  <section class="surface"><div class="table-head"><h2>All results</h2></div><div class="tablewrap"><table><thead><tr><th>Metric</th>${rs.map(r=>`<th>${esc(title(r))} · ${esc(r.metadata.seed??'—')}</th>`).join('')}</tr></thead>
  <tbody>${keys.map(k=>`<tr><td>${esc(label(k))}</td>${rs.map(r=>`<td>${num(r.summary[k],k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:noResults('Add runs to start comparing.')}`;
 }
-const paperTabs={backbone:'Backbone',projector:'Projector',retrieval:'Retrieval',controls:'Ablations',curves:'Convergence'};
-const metricSets={backbone:['backbone_classification_top1','backbone_rotation','backbone_object_translation','backbone_hue_combined'],
- projector:['projector_rotation','projector_object_translation','direct_rotation_geodesic_median_deg','direct_translation'],
- retrieval:['retrieval_val_mrr','retrieval_val_hits_at_1','retrieval_val_hits_at_5','retrieval_train_mrr','retrieval_train_hits_at_1','retrieval_train_hits_at_5','retrieval_val-val_rotation_pre','retrieval_val-val_translation_pre'],
- controls:[...cols,'direct_translation'],curves:['backbone_classification_top1','backbone_rotation']};
-const paperIds=()=>rows.filter(r=>r.plan_id&&trained(r)&&r.protocol&&Object.keys(r.summary).length&&r.status!=='failed');
+const predictorRun=id=>/^[OJ]-(SEQJEPA|SEN)-s\d+$/.test(id);
+const sheetIds=Object.keys(paperSheets);
+const inSection=section=>sheetIds.filter(id=>paperSheets[id].section===section);
+const sheetLabel=id=>(paperSheets[id].reference?id+' · ':'')+paperSheets[id].title;
+const sourceName=sheet=>sheet.section==='ICCV'?'ICCV 2025':'arXiv preprint';
 function paperData(){
- const eligible=paperIds(), anchors=['J','O','R'];
- const keys=metricSets[paperView], all=[];
- let groups=[];
- if(paperView==='controls'){
-   groups=[...new Set(eligible.map(r=>r.plan_id).filter(id=>!/^([JOR])-(EC|SEP)-s\d+$/.test(id)&&!id.startsWith('H-')))].map(id=>[id,id,1]);
- }else{
-   for(const group of anchors){
-     if(group==='R'&&paperView!=='backbone')continue;
-     for(const model of ['EC','SEP']){
-       const short=group+'-'+model;
-       groups.push([short,({J:'3DIEBench-T · joint',O:'3DIEBench · rotation',R:'3DIEBench-T · rotation'})[group]+' / '+(model==='EC'?'EquiCaps':'SEP'),3]);
-     }
-   }
- }
- for(const [id,name,n] of groups){
-   const runs=eligible.filter(r=>n===1?r.plan_id===id:[0,1,2].some(seed=>r.plan_id===id+'-s'+seed&&r.metadata?.seed===seed));
-   const protocols=[...new Set(runs.map(r=>r.protocol))];
-   for(const protocol of protocols.length?protocols:['']){
-     const batch=runs.filter(r=>r.protocol===protocol);
-     for(const age of paperView==='curves'?[100,500,1000,1500,2000]:[2000]){
-       const seen=new Set();
-       const ambiguous=batch.some(r=>{const prev=seen.has(r.plan_id);seen.add(r.plan_id);return prev;});
-       const values=keys.map(k=>{
-         if(ambiguous)return 'Conflict';
-         const xs=batch.map(r=>age===r.progress.target?r.summary[k]:extras(r)?.checkpoints.find(c=>c.epoch===age&&c.status==='complete')?.summary[k]).filter(Number.isFinite);
-         if(!xs.length)return '—';
-         const mean=xs.reduce((a,b)=>a+b,0)/xs.length;
-         if(xs.length<n)return num(mean,k)+' ('+xs.length+'/'+n+')';
-         const sd=Math.sqrt(xs.reduce((a,b)=>a+(b-mean)**2,0)/(xs.length-1));
-         return num(mean,k)+(n>1?' ± '+num(sd,k):'');
-       });
-       all.push([name,...(paperView==='curves'?[age]:[]),protocol||'—',...values]);
-     }
-   }
- }
- return [['Experiment',...(paperView==='curves'?['Epoch']:[]),'Protocol',...keys.map(label)],...all];
+ const sheet=paperSheets[paperView];
+ const {values}=evaluateSheet(sheet,rows,extras);
+ const published=sheet.reference?.rows||[];
+ return [['Source',...sheet.headers],
+   ...published.map(row=>[sourceName(sheet),...row]),
+   ...values.map(row=>['Campaign',...row])];
 }
+
 function paperPage(){
- const [head,...body]=paperData(),ready=paperIds().filter(r=>!r.plan_id.startsWith('H-'));
- return `<div class="heading row"><div><h1>Paper tables</h1><p>Filled from matched final measurements and checkpoint reports.</p></div>
- <div class="flex">${btn('csv','CSV')}${btn('md','Markdown')}${btn('tex',icon('download')+'LaTeX','class="primary"')}</div></div>
- <div class="actions">${Object.entries(paperTabs).map(([v,l])=>btn('paperView',l,`class="${paperView===v?'primary':''}" data-value="${v}"`)).join('')}</div>
- <section class="surface paper"><div class="table-head"><h2>${paperTabs[paperView]} results</h2><p>${paperView==='controls'?'One seed per configured ablation.':'Three paired seeds per method. Incomplete cells show the number of available seeds.'}</p></div>
- <div class="tablewrap"><table><thead><tr>${head.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead>
- <tbody>${body.map(row=>`<tr>${row.map((v,i)=>`<td class="${v==='—'?'dim':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${body.length?'':noResults('No matched controls yet.')}</div>
- <div class="foot">Only explicit paper IDs with a recorded protocol contribute. Complete three-seed cells show mean ± sample SD. Protocols stay separate. A dash means unavailable or inapplicable. Duplicate seed IDs are flagged for review. Online scores and historical pilots are excluded.</div></section>
- <section class="surface block"><h2>Source runs</h2><p>Inspect the underlying measurements before using a table in the paper.</p>
- ${ready.map(r=>`<div class="row foot"><button class="link" data-open="${key(r)}">${esc(r.plan_id)} · ${esc(title(r))}</button><span>${esc(r.protocol)}</span></div>`).join('')}</section>`;
+ const sheet=paperSheets[paperView],ref=sheet.reference;
+ const {values,runs,conflict,tag}=evaluateSheet(sheet,rows,extras);
+ const group=inSection(sheet.section),pos=group.indexOf(paperView);
+ const sections={ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
+ const methods={'1':'backbone','2':'backbone','3':'projector','4':'retrieval',
+   'A.5':'curves','A.6':'curves','A.7':'curves','A.8':'curves'}[paperView];
+ const needed=sheetPlans(sheet).size;
+ const cells=sheet.rows.flatMap((row,i)=>row.flatMap((field,j)=>field?.plan?[values[i][j]]:[]));
+ const measured=cells.filter(v=>v&&!v.includes('Conflict')).length;
+ const complete=new Set(runs.filter(r=>r.paper_ready===true&&r.progress.epoch===r.progress.target).map(r=>r.plan_id)).size;
+ const multi=sheet.rows.some(row=>row.some(f=>f?.plan?.endsWith('-s*')));
+ const loading=sheet.milestones&&runs.some(r=>!extras(r));
+ const stats=multi?'Each cell shows the mean and seed count. Sample SD appears from two seeds.':'';
+ const change=(id,label,attrs='')=>btn('paperView',esc(label),`data-value="${esc(id)}" ${attrs}`);
+ const toolbar=Object.entries(sections).map(([section,label])=>{
+   const ids=inSection(section),selected=section===sheet.section;
+   return change(selected?paperView:ids[0],label+' · '+ids.length,`class="${selected?'active':''}" aria-pressed="${selected}"`);
+ }).join('');
+ const reference=ref ? `<a class="citation" href="${esc(ref.source)}" target="_blank" rel="noopener noreferrer">${sourceName(sheet)} PDF ${icon('arrow',14)}</a>`:'';
+ const exportButton=(k,label,primary=false)=>btn(k,label,`class="${primary?'primary':''}" ${loading?'disabled':''}`);
+ const groupLabel=title=>`<tr class="group-label"><th scope="rowgroup" colspan="${sheet.headers.length}">${esc(title)}</th></tr>`;
+ function lines(data,live){
+   return data.map((row,i)=>{
+     const sep=live&&row.slice(0,2).some(v=>/^SEP(?:$| · )/.test(v));
+     return `<tr class="${sep?'sep-row':''}">`+row.map((v,j)=>{
+       const field=live&&sheet.rows[i][j];
+       const hint=field?.plan ? planIds(field.plan).join(', ')+' · '+field.metric+
+         (field.epoch?' · epoch '+field.epoch:'')+(v===''?(field.plan.endsWith('-s*')?' · 0/3 seeds':' · No measurement yet'):''):'';
+       const cell=j===0?'th':'td';
+       const attrs=j===0?'scope="row"':v===''?'aria-label="No measurement yet"':'';
+       const type=live&&sheet.headers[j]==='SEP'?'sep-column':v==='–'?'dim':'';
+       const text=esc(v).replace(/( \([123]\/3\))/g,'<span class="seeds">$1</span>');
+       return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}</${cell}>`;
+     }).join('')+'</tr>';
+   }).join('');
+ }
+ const prefix=sheet.section==='ICCV'?'Table '+paperView:paperView;
+ return `<div class="heading row"><div><h1>Paper tables</h1>
+ <p>Published references and completed measurements from Arran and AWS Paris.</p></div>
+ <div class="flex">${exportButton('csv','CSV')}${exportButton('md','Markdown')}${exportButton('tex',icon('download')+'LaTeX',true)}</div></div>
+ <div class="sheet-picker row">
+ <div class="seg">${toolbar}</div>
+ <div class="flex">
+ <select id="report" aria-label="Select table">${group.map(k=>opt(k,sheetLabel(k),paperView)).join('')}</select>
+ ${change(group[(pos+group.length-1)%group.length],'‹','aria-label="Previous table"')}
+ ${change(group[(pos+1)%group.length],'›','aria-label="Next table"')}</div></div>
+ <section class="surface paper" data-sheet="${esc(paperView)}">
+ <div class="table-head"><div class="row"><h2>${esc(ref?prefix+' · ':'')}${esc(sheet.title)}</h2>${reference}</div>
+ <p>${esc(ref?.note||sheet.caution)}</p>
+ ${ref&&sheet.caution?`<p class="protocol-note">${esc(sheet.caution)}</p>`:''}
+ ${conflict?'<p role="alert" class="conflict">Duplicate seed records share a protocol. Check the source runs before using these cells.</p>':''}
+ ${loading?'<p role="status">Waiting for the checkpoint reports. Refresh if a report is unavailable.</p>':''}</div>
+ <div class="tablewrap" tabindex="0" role="region" aria-label="${esc(sheet.title)}">
+ <table aria-label="${esc(sheetLabel(paperView))}"><thead><tr>${sheet.headers.map(k=>`<th scope="col">${esc(k)}</th>`).join('')}</tr></thead>
+ ${ref?`<tbody>${groupLabel(sourceName(sheet)+' · Published')}${lines(ref.rows,false)}</tbody>`:''}
+ ${values.length?`<tbody class="campaign">${groupLabel('Campaign · '+complete+' of '+needed+' final run reports · '+measured+' of '+cells.length+' cells measured')}${lines(values,true)}</tbody>`:''}
+ </table></div>
+ ${values.length?`<div class="foot row"><div>${stats} Blank cells await measurements. A dash marks an inapplicable result.
+ ${runs.length?'Different protocols stay separate.':''}</div>${methods?change(methods,'View method columns'):''}</div>`:''}
+ </section>
+ ${!runs.length?'':`<details class="surface sources"><summary>Source runs · ${runs.length}</summary>
+ ${runs.map(r=>`<div class="row foot"><button class="link" data-open="${esc(key(r))}">${esc(r.plan_id)} · ${esc(src(r))}</button>
+ <span>${tag(r.protocol)} · ${esc(r.protocol)}</span></div>`).join('')}</details>`}`;
 }
 function render(){
+ const prev=tab==='paper'?page.querySelector('.paper'):null;
+ const left=prev?.querySelector('.tablewrap')?.scrollLeft;
+ const expanded=page.querySelector('.sources')?.open;
  const focus=document.activeElement=== $('find')?$('find').selectionStart:null;
  plots.clear();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  page.innerHTML=tab==='runs'?runPage():tab==='compare'?comparePage():paperPage();
+ if(prev?.dataset.sheet===paperView&&tab==='paper'){
+   if(left)page.querySelector('.tablewrap').scrollLeft=left;
+   const sources=page.querySelector('.sources');
+   if(sources&&expanded)sources.open=true;
+ }
  if(focus!==null&&$('find')){$('find').focus({preventScroll:true});$('find').setSelectionRange(focus,focus);}
  if(detailId&&drawer.open)renderDetail();
 }
@@ -393,6 +1178,7 @@ function renderDetail(){
  <h1>${esc(title(r))}</h1><p class="break">${esc(r.run_id)}</p><p>${esc(subtitle(r))} · ${esc(r.metadata?.backbone||'')} · ${esc(fmtTime(r.updated_at))} UK</p>
  <div class="metricline">${metric('Epoch',nice(r.progress.epoch)+' <span>/ '+nice(r.progress.target)+'</span>')}${metric('Progress',(100*percentDone(r)).toFixed(1)+'%')}${metric('Time per epoch',r.progress.seconds_per_epoch?Math.round(r.progress.seconds_per_epoch)+'s':'—')}</div>${track(percentDone(r),colors[0])}
  <p class="break">${esc([r.plan_id,r.protocol,r.metadata?.model].filter(Boolean).join(' · '))}</p>
+ <p>Paper ready · ${r.paper_ready===true?'Yes':'Pending'} &nbsp; Archive · ${r.archive_complete===true?'Complete':'Pending'}</p>
  <div class="actions" style="margin-top:18px">${btn('inCompare',chosen.has(detailId)?'Remove from comparison':'Add to comparison')}${btn('json',icon('download')+'metrics.json',d?'':'disabled')}</div>
  ${history?`<h3 class="row">Training ${combo('detailMetric',onlineKeys,detailMetric)}</h3>${linePlot([[r,colors[0]]],detailMetric,true)}<p>Online training metrics. Recorded at epoch ${esc(r.latest?.epoch)}.</p>${fields(Object.fromEntries(Object.entries(r.latest||{}).filter(([k])=>k!=='epoch')))}`:''}
  <h3>Final measurements</h3>${Object.keys(r.summary).length?fields(r.summary):'<p>No final measurements recorded.</p>'}
@@ -408,27 +1194,34 @@ function download(name,body,type){
 function exportData(kind){
  const set=tab==='compare'?rows.filter(r=>chosen.has(key(r))):ordered();
  const keys=finalKeys(set);
- const table=tab==='paper'?paperData():[['run_id','plan_id','source','model','dataset','seed','epoch','target','status','protocol','updated_at',...keys],...set.map(r=>[r.run_id,r.plan_id,r.source,r.metadata?.model,r.metadata?.dataset,r.metadata?.seed,r.progress.epoch,r.progress.target,state(r),r.protocol,r.updated_at,...keys.map(k=>r.summary[k])])];
- const name=(tab==='paper'?paperView:tab)+'.'+kind;
+ const table=tab==='paper'?paperData():[['run_id','plan_id','source','model','dataset','seed','epoch','target','status','protocol','paper_ready','archive_complete','updated_at',...keys],...set.map(r=>[r.run_id,r.plan_id,r.source,r.metadata?.model,r.metadata?.dataset,r.metadata?.seed,r.progress.epoch,r.progress.target,state(r),r.protocol,r.paper_ready,r.archive_complete,r.updated_at,...keys.map(k=>r.summary[k])])];
+ const name=(tab==='paper'?'table-'+paperView.replaceAll(' ','-'):tab)+'.'+kind;
  if(kind==='csv'){
-   download(name,table.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n','text/csv');return;
+   const csv=v=>v!=='-'&&typeof v==='string'&&/^\s*[=+@-]/.test(v)&&!Number.isFinite(parseFloat(v))?"'"+v:String(v??'');
+   download(name,table.map(row=>row.map(v=>'"'+csv(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n','text/csv');return;
  }
  if(kind==='md'){
    const md=table.map(row=>'| '+row.map(v=>String(v).replaceAll('|','\\|')).join(' | ')+' |');md.splice(1,0,'|'+table[0].map(()=>'---').join('|')+'|');download(name,md.join('\n')+'\n','text/markdown');return;
  }
- const latex=s=>String(s).replace(/[&%$#_{}]/g,'\\$&').replaceAll('±','$\\pm$').replaceAll('²','$^2$').replaceAll('°','$^{\\circ}$').replaceAll('·','/').replaceAll('—','--');
+ const symbols={'±':'\\pm','²':'^2','°':'^{\\circ}','π':'\\pi','θ':'\\theta','ϕ':'\\phi',
+   '↑':'\\uparrow','↓':'\\downarrow','Δ':'\\Delta','−':'-','†':'\\dagger','×':'\\times',
+   '✓':'\\surd','·':'\\cdot','–':'-','—':'-'};
+ const latex=s=>String(s).replace(/[&%$#_{}]/g,'\\$&')
+   .replace(/[±²°πθϕ↑↓Δ−†×✓·–—]/g,c=>'$'+symbols[c]+'$');
  download(name,['\\begin{tabular}{l'+'r'.repeat(table[0].length-1)+'}','\\hline',...table.map((row,i)=>row.map(latex).join(' & ')+' \\\\'+(i===0?'\n\\hline':'')),'\\hline','\\end{tabular}',''].join('\n'),'text/plain');
 }
 
 
 function lock(message=''){
- generation++; authorization=''; etag=''; rows=[]; cache.clear(); chosen.clear();plots.clear();
+ generation++; session?.close();session=null;authorization=''; etag=''; rows=[]; cache.clear(); chosen.clear();plots.clear();
  pending.clear();nextRead=0;
+ $('disconnected').hidden=true;$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;
+ $('notice').textContent='';$('stamp').textContent='';search='';
  detailId='';drawer.close();document.body.append($('tip'));drawer.innerHTML='';page.innerHTML='';$('tip').hidden=true;$('tip').textContent='';
  $('board').hidden=true;$('loading').hidden=true;$('gate').hidden=false;
  $('password').value='';$('gate-error').textContent=message;$('password').focus();
 }
-async function readFeed(path,headers,id){
+async function readFeed(path,headers,id,method='GET'){
  // Space chart requests out. Browsers hide a 429 on a CORS preflight as a network error.
  for(let attempt=0;attempt<3;attempt++){
    if(id!==generation)throw Error('Locked');
@@ -439,7 +1232,7 @@ async function readFeed(path,headers,id){
    if(start>now)await new Promise(resolve=>setTimeout(resolve,start-now));
    if(id!==generation)throw Error('Locked');
    try{
-     const response=await fetch(origin+'/feed/'+path,{headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+     const response=await fetch(feed+path,{method,headers,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
      if(response.status!==429||attempt===2)return response;
    }catch(err){
      if(!(err instanceof TypeError)||attempt===2)throw err;
@@ -465,11 +1258,11 @@ async function loadDetail(r){
  if(!r||extras(r))return;
  const id=generation,expected=key(r)+'/metrics.json';
  if(expected!==r.path)throw Error('Unexpected report path');
- const requestKey=expected+':'+r.revision;
+ const requestKey=expected+':'+r.identity+':'+r.revision;
  if(pending.has(requestKey))return pending.get(requestKey);
  const task=get(expected).then(({content})=>{
    if(id!==generation||content.identity!==r.identity||content.revision!==r.revision||
-      lookup(key(r))?.revision!==r.revision)throw Error('Report changed during refresh');
+      lookup(key(r))?.identity!==r.identity||lookup(key(r))?.revision!==r.revision)throw Error('Report changed during refresh');
    cache.set(key(r),content);
  }).finally(()=>{if(id===generation)pending.delete(requestKey);});
  pending.set(requestKey,task);
@@ -478,15 +1271,16 @@ async function loadDetail(r){
 function warn(){if(!$('board').hidden)$('notice').textContent='Some data could not be refreshed. Showing the last verified measurements.';}
 async function getVisible(){
  const id=generation;
- const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r))||(tab==='compare'&&chosen.has(key(r)))||(tab==='paper'&&paperView==='curves'&&r.plan_id&&/^[JO]-(EC|SEP)-/.test(r.plan_id)));
+ const sheet=paperSheets[paperView];
+ const curves=new Set(tab==='paper'&&sheet.milestones?studyRuns(sheet,rows):[]);
+ const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r))||(tab==='compare'&&chosen.has(key(r)))||curves.has(r));
  const res=await Promise.allSettled(list.map(loadDetail));
  if(id!==generation)return;
  if(res.some(r=>r.status==='rejected'))warn();
  render();
 }
 async function refresh(){
- if(busy||gated&&!authorization)return;
- busy=true;
+ if(gated&&!authorization)return;
  const id=generation; $('refresh').disabled=true;
  try{
    const data=await get('index.json',etag);
@@ -499,8 +1293,8 @@ async function refresh(){
      rows=next;etag=data.tag;
    }
    $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
-   lastPoll=Date.now();$('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-   if(!page.innerHTML)render();
+   $('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+   render();
    // A prior detail fetch may have failed even if the index is unchanged.
    await getVisible();
  }catch(err){
@@ -509,7 +1303,7 @@ async function refresh(){
      else if($('board').hidden)$('loading').textContent='The local feed is unavailable. Check the publisher and reload.';
      else warn();
    }
- }finally{busy=false;$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}
+ }finally{if(id===generation){$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}}
 }
 function navigate(next){
  if(next==='compare'&&!chosen.size){
@@ -551,6 +1345,7 @@ document.addEventListener('change',e=>{
    if(el.checked&&chosen.size>=6){el.checked=false;$('notice').textContent='Select up to six runs.';return;}
    pick(el.dataset.select);
  }else switch(el.id){
+    case 'report':paperView=el.value;getVisible();break;
     case 'source':source=el.value;offset=0;break;
     case 'filter':filter=el.value;offset=0;break;
     case 'add':if(el.value)chosen.add(el.value);getVisible();break;
@@ -578,18 +1373,34 @@ document.addEventListener('pointermove',e=>{
  tip.innerHTML=lines.join('');tip.hidden=false;
  tip.style.left=Math.max(5,Math.min(window.innerWidth-tip.offsetWidth-8,e.clientX+14))+'px';
  tip.style.top=Math.max(5,e.clientY-tip.offsetHeight-12)+'px';},{passive:true});
+async function ticket(){
+ const id=generation;
+ const response=await readFeed('ticket',{Authorization:authorization},id,'POST');
+ if(id!==generation)throw Error('Locked');
+ if(response.status===401||response.status===403){
+   lock('Sign-in failed. Check your password.');
+   throw Error('Access denied');
+ }
+ if(!response.ok)throw Error('Ticket unavailable');
+ const result=await response.json();
+ if(id!==generation||typeof result.ticket!=='string'||!result.ticket)throw Error('Ticket unavailable');
+ return result.ticket;
+}
 $('signIn').addEventListener('submit',e=>{
  e.preventDefault();
- if(!/^https:\/\/[a-z0-9]+\.execute-api\.eu-west-3\.amazonaws\.com$/.test(origin))return lock('Invalid API configuration.');
+ if(session)return;
+ if(!/^https:\/\/[a-z0-9]+\.execute-api\.eu-west-3\.amazonaws\.com\/(?:[A-Za-z0-9_-]+\/)?feed\/$/.test(feed)||
+    !/^wss:\/\/[a-z0-9]+\.execute-api\.eu-west-3\.amazonaws\.com\/[A-Za-z0-9_-]+$/.test(socketUrl))return lock('Invalid API configuration.');
  authorization='Basic '+btoa(String.fromCharCode(...new TextEncoder().encode('sep:'+$('password').value)));
  $('password').value='';$('gate-error').textContent='';$('signIn').querySelector('button').disabled=true;
- refresh();
+ session=liveFeed({url:socketUrl,ticket,read:refresh,disconnected:offline=>{$('disconnected').hidden=!offline;}});
+ session.wake();
 });
-$('logout').onclick=()=>lock();$('refresh').onclick=refresh;
+const wake=()=>gated?session?.wake():refresh();
+$('logout').onclick=()=>lock();$('refresh').onclick=wake;$('reconnect').onclick=wake;
 window.addEventListener('pagehide',()=>{if(gated)lock();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPoll>20000)refresh();});
-setInterval(()=>{if(!document.hidden)refresh();},60000);
+window.addEventListener('focus',wake);
+window.addEventListener('online',wake);
 if(gated)lock();else refresh();
 })();
-
 </script></body></html>
