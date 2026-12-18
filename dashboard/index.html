@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="feed-url" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iwzQ/eExCFErm/MMNM/nGi0RXI9rIOUUhS6z/LHUGjc='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SbJUEAMiH444hoGT7PH7ik00PloMHsJG83LGwRLioHo='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="socket-url" content="wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
@@ -210,6 +210,69 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
  nav button{font-size:12px}
  nav button svg{display:none}
 }
+
+/* One continuous manuscript. The contents and links use the printed numbers. */
+.manuscript-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 20px;margin-bottom:6px}
+.table-note{margin:0 0 24px;font-size:12.5px}
+.manuscript{display:grid;grid-template-columns:238px minmax(0,1fr);align-items:start;gap:24px}
+.table-index{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdd1e0 transparent;padding:0 4px 10px 0}
+.index-group+.index-group{margin-top:19px}
+.index-group h3{padding:5px 8px 7px;color:#65708b;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.index-group a{font-size:12.5px;line-height:1.32;display:grid;grid-template-columns:66px 1fr;align-items:baseline;gap:6px;padding:8px;border-radius:7px;color:#495771;text-decoration:none}
+.index-group a span:first-child{font-weight:620;white-space:nowrap;color:#273452}
+.index-group a:hover{background:#e9ebf4}
+.index-group a[aria-current]{background:#e7e3fe;color:#4833b4;font-weight:550}
+.index-group a[aria-current] span:first-child{color:inherit}
+.index-group a:focus-visible{outline-offset:-2px}
+.mobile-jump{display:none}
+.all-tables,.manuscript-group,.manuscript .paper{min-width:0}
+.manuscript .paper{margin:0 0 26px;scroll-margin-top:16px}
+.manuscript .paper h2{display:flex;gap:11px;align-items:baseline;line-height:1.4}
+.table-number{color:var(--accent);font-size:16px;white-space:nowrap;letter-spacing:-.35px}
+.table-number:after{content:'';border-right:1px solid #d7dbe8;margin-left:11px}
+.manuscript .group-title{font-size:22px;padding:14px 0 18px}
+.manuscript .paper .table-head{padding:16px 18px}
+.manuscript .paper .table-head p{max-width:108ch;line-height:1.5}
+.export-actions{gap:5px}
+.export-actions button{min-height:30px;font-size:12px;padding:0 9px;gap:4px}
+.manuscript .export-actions .primary{border-color:transparent;background:var(--shade);color:#503bbc}
+.manuscript .export-actions .primary:hover{background:#e1dcff}
+.manuscript .export-actions svg{width:14px;height:14px}
+.manuscript .paper .sources{margin-top:0;border-top:1px solid var(--line)}
+.manuscript .sources summary{font-size:12px;color:#4a5672;padding:12px 18px}
+.manuscript .sources .foot{gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.manuscript .paper .campaign td,.manuscript .paper thead th{min-width:77px;padding-inline:9px}
+.manuscript .paper .group-label th{padding-inline:16px}
+.manuscript .paper .campaign th[scope=row]{max-width:193px;white-space:normal;min-width:129px;overflow-wrap:anywhere}
+.manuscript .paper thead th:first-child{padding-left:14px;position:sticky;left:0;z-index:1;background:#f8f9fc}
+.manuscript .paper tbody tr.group-label th{white-space:normal;text-align:left}
+.manuscript .paper td[aria-label="No measurement yet"]{background-image:radial-gradient(circle at calc(100% - 18px) 50%,#ccd2df 1.5px,transparent 2px)}
+@media (min-width:1350px){
+ main.wrap:has(.manuscript){width:min(1450px,94%)}
+ .manuscript{grid-template-columns:248px minmax(0,1fr)}
+}
+@media(max-width:1050px){
+ .manuscript{display:block}
+ .table-index{display:none}
+ .mobile-jump{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 0;background:#f5f6fa}
+ .mobile-jump label{font-size:12px;font-weight:600;white-space:nowrap}
+ .mobile-jump select{min-width:0;flex:1;text-overflow:ellipsis}
+ .manuscript .paper{scroll-margin-top:62px}
+ .table-note{margin-bottom:6px}
+}
+@media(max-width:700px){
+ .manuscript .paper h2{font-size:16px;gap:8px}
+ .table-number{font-size:14px}
+ .table-number:after{margin-left:8px}
+ .manuscript .paper .table-head{padding:14px}
+ .manuscript .paper .campaign th[scope=row],.manuscript .paper thead th:first-child{min-width:117px;max-width:132px;padding-inline:9px}
+ .manuscript .paper .group-label th{font-size:10px;letter-spacing:.04em;padding-inline:10px}
+ .manuscript .paper .campaign td{min-width:76px}
+ .manuscript .paper .table-head p{font-size:12px}
+ .manuscript .export-actions button{font-size:12px;min-height:32px}
+ .manuscript-heading p{font-size:12px}
+ .queue-tables button{min-height:29px}
+}
 </style>
   
   
@@ -236,7 +299,7 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
         <button data-tab="queue" id="queue-tab" hidden>Queue</button>
         <button data-tab="runs">Runs</button>
         <button data-tab="compare">Compare</button>
-        <button data-tab="paper">Paper tables</button>
+        <button data-tab="paper">Tables</button>
       </nav>
       <div class="top-actions"><span id="stamp"></span><button id="refresh" title="Refresh" aria-label="Refresh"></button><button id="logout" title="Lock dashboard" aria-label="Lock dashboard"></button></div>
     </div></header>
@@ -1034,6 +1097,10 @@ const clean=x=>String(x||'').replaceAll('_',' ').replaceAll('-',' ').replace(/\s
 const key=r=>r.source+'/'+r.run_id;
 function title(r){
  const id=r.run_id;
+ if(inCampaign(r)&&/^[JO]-(EC|SEP)-vit-s0$/.test(r.plan_id)){
+   const model=r.plan_id.includes('-EC-')?'EquiCaps':'SEP';
+   return model+' · ViT-Tiny/16 · '+vitMotion(dataset(r));
+ }
  if(r.display_name)return r.display_name;
  if(id.includes('dual-pool'))return 'Dual learned pooling';
  if(id.includes('global-pose-only'))return 'Pose only';
@@ -1080,6 +1147,16 @@ const eta=r=>{
 };
 const cols=['backbone_classification_top1','retrieval_val_mrr','retrieval_val_hits_at_1','direct_rotation_geodesic_median_deg'];
 let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='1',session=null,generation=0;
+const vitMotion=name=>({'3DIEBench-T':'Rotation + translation','3DIEBench':'Rotation only'}[name]||'');
+function presentSheets(data){
+ // Add the training motion to both on-screen rows and exports.
+ const g=data.G;
+ if(!g||g.headers[0]!=='Dataset'||g.headers.includes('Training motion'))return data;
+ const insert=(row,value)=>[row[0],value,...row.slice(1)];
+ return {...data,G:{...g,headers:insert(g.headers,'Training motion'),goals:g.goals&&insert(g.goals,null),
+    rows:g.rows.map(row=>insert(row,vitMotion(row[0]))),
+    caution:'SEP and EquiCaps each train on both datasets. Original 3DIEBench varies rotation. 3DIEBench-T also varies translation.'}};
+}
 const inCampaign=r=>r.campaign==='iccv-20261218';
 let sheets=paperSheets,series='all',queueSite='all',queueState='all';
 const campaign=()=>sheets!==paperSheets;
@@ -1090,7 +1167,7 @@ function selectSheets(data){
    tab=upgraded?'queue':'runs';
    paperView='1';series='all';queueState='all';queueSite='all';offset=0;
  }
- sheets=upgraded?data:paperSheets;
+ sheets=upgraded?presentSheets(data):paperSheets;
  if(!Object.hasOwn(sheets,paperView))paperView='1';
  $('queue-tab').hidden=!upgraded;
 }
@@ -1108,7 +1185,7 @@ function queuePage(){
  const rank=r=>({training:0,evaluating:0,failed:1,queued:2,complete:4})[r.status]??3;
  const line=r=>{
    const tableLinks=linked.filter(([,plans])=>plans.has(r.plan_id)).map(([id])=>
-     btn('tableLink',esc(id),`data-value="${esc(id)}" aria-label="Open ${esc(sheets[id].title)}"`)).join('');
+     btn('tableLink',esc(sheetNumber(id)),`data-value="${esc(id)}" aria-label="Open ${esc(sheetLabel(id))}" title="${esc(sheetLabel(id))}"`)).join('');
    const p=r.progress,f=percentDone(r),m=r.metadata||{};
    const progress=m.profile==='curve'?'Epoch '+nice(p.target):p.target===1?'Timing':nice(p.epoch)+' / '+nice(p.target);
    const phase=[m.phase,eta(r)].filter(Boolean).join(' · ');
@@ -1249,9 +1326,79 @@ function comparePage(){
 }
 const predictorRun=id=>/^[OJ]-(SEQJEPA|SEN)-s\d+$/.test(id);
 const inSection=section=>Object.keys(sheets).filter(id=>sheets[id].section===section);
-const sheetLabel=id=>(sheets[id].reference?id+' · ':'')+sheets[id].title;
+const sheetNumber=id=>(sheets[id].section==='Studies'?'Section ':'Table ')+id;
+const sheetHeading=id=>sheets[id].title.replace(/^[^·]+ · /,'');
+const sheetLabel=id=>campaign()?sheetNumber(id)+' · '+sheetHeading(id):(sheets[id].reference?id+' · ':'')+sheets[id].title;
+const sectionGroups={Main:'Main paper',Supplement:'Supplementary tables',Studies:'Additional studies'};
+const sheetAnchor=id=>(sheets[id].section==='Studies'?'section-':'table-')+id;
+function tableLocation(){
+ const hash=window.location?.hash||'';
+ return hash==='#tables'?'tables':Object.keys(sheets).find(id=>hash==='#'+sheetAnchor(id));
+}
+function storeLocation(anchor){
+ if(!window.history?.replaceState)return;
+ const url=window.location.pathname+window.location.search+(anchor?'#'+anchor:'');
+ window.history.replaceState(null,'',url);
+}
+function jumpTo(id,save=true){
+ if(!campaign()||tab!=='paper')return;
+ const top=id==='tables';
+ if(!top&&!Object.hasOwn(sheets,id))return;
+ if(save)storeLocation(top?'tables':sheetAnchor(id));
+ if(top){window.scrollTo(0,0);return;}
+ paperView=id;
+ const block=document.getElementById(sheetAnchor(id));
+ block?.scrollIntoView?.({block:'start'});
+ activeLink(id);
+}
+function activeLink(id){
+ const index=page.querySelector('.table-index');
+ if(!index)return;
+ const current=index.querySelector('[aria-current]');
+ const link=Array.from(index.querySelectorAll('a')).find(a=>a.dataset.value===id);
+ if(!link||current===link)return;
+ current?.removeAttribute('aria-current');
+ link.setAttribute('aria-current','location');
+ const bounds=index.getBoundingClientRect(),rect=link.getBoundingClientRect();
+ if(rect.top<bounds.top||rect.bottom>bounds.bottom)index.scrollTop+=rect.top-bounds.top-50;
+ const select=page.querySelector('#table-jump');
+ if(select)select.value=id;
+}
+let scrollFrame=0;
+window.addEventListener('scroll',()=>{
+ if(!campaign()||tab!=='paper'||scrollFrame)return;
+ scrollFrame=window.requestAnimationFrame(()=>{
+   scrollFrame=0;
+   if(tab!=='paper'||!campaign())return;
+   const sections=page.querySelectorAll('.paper[data-sheet]');
+   let selected=sections[0];
+   for(const section of sections){
+     if(section.getBoundingClientRect().top>Math.max(115,window.innerHeight*.24))break;
+     selected=section;
+   }
+   if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3)selected=sections[sections.length-1];
+   if(selected)activeLink(selected.dataset.sheet);
+ });
+},{passive:true});
+function manuscriptPage(){
+ const groups=Object.entries(sectionGroups).map(([key,name])=>({key,name,ids:inSection(key)})).filter(g=>g.ids.length);
+ const count=section=>inSection(section).length;
+ const links=groups.map(g=>`<div class="index-group"><h3>${g.name}</h3>${g.ids.map(id=>
+   `<a href="#${esc(sheetAnchor(id))}" data-act="jump" data-value="${esc(id)}"><span>${esc(sheetNumber(id))}</span><span>${esc(sheetHeading(id))}</span></a>`).join('')}</div>`).join('');
+ const options=groups.map(g=>`<optgroup label="${g.name}">${g.ids.map(id=>opt(id,sheetLabel(id),paperView)).join('')}</optgroup>`).join('');
+ const blocks=groups.map(g=>`<div class="manuscript-group" aria-label="${g.name}">
+   ${g.key==='Main'?'':`<h2 class="group-title">${g.name}</h2>`}
+   ${g.ids.map(id=>paperPage(id)).join('')}</div>`).join('');
+ return `<div class="heading manuscript-heading"><h1>Paper tables</h1>
+    <p>${count('Main')} main tables · ${count('Supplement')} supplementary tables · ${count('Studies')} additional studies</p></div>
+   <p class="table-note">Dots mark pending measurements. Dashes mark unavailable or inapplicable results. ↑ Higher is better · ↓ Lower is better · → 0 Closer to zero is better.</p>
+   <div class="manuscript">
+   <aside class="table-index" aria-label="Table index">${links}</aside>
+   <div class="mobile-jump"><label for="table-jump">Jump to</label><select id="table-jump">${options}</select></div>
+   <div class="all-tables">${blocks}</div></div>`;
+}
 const sourceName=sheet=>sheet.section==='ICCV'?'ICCV 2025':'arXiv preprint';
-function paperData(){
+function paperData(paperView){
  const sheet=sheets[paperView];
  const {values}=evaluateSheet(sheet,paperRuns(),extras);
  const published=sheet.reference?.rows||[];
@@ -1260,7 +1407,7 @@ function paperData(){
    ...values.map((row,i)=>[sheet.rowSources?.[i]||'Campaign',...row])];
 }
 
-function paperPage(){
+function paperPage(paperView){
  const sheet=sheets[paperView],ref=sheet.reference;
  const {values,runs,conflict,tag}=evaluateSheet(sheet,paperRuns(),extras);
  // Method matrices label metrics by row. The epoch tables name one metric in the title.
@@ -1277,29 +1424,30 @@ function paperPage(){
  const colGoals=sheet.goals?sheet.goals.map(g=>({max:higher,min:lower,zero})[g]):metricColumn>=0?[]:sheet.headers.map((_,j)=>fieldGoal(sheet.rows.map(row=>row[j])));
  const titleGoal=byEpoch?colGoals.find(Boolean):null;
  const group=inSection(sheet.section),pos=group.indexOf(paperView);
- const sections=campaign()?{Main:'Main',Supplement:'Supplement',Studies:'Studies'}:{ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
+ const sections={ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
  const methods=!campaign()&&{'1':'backbone','2':'backbone','3':'projector','4':'retrieval',
    'A.5':'curves','A.6':'curves','A.7':'curves','A.8':'curves'}[paperView];
  const linkedPlans=sheetPlans(sheet),needed=linkedPlans.size;
  const cells=sheet.rows.flatMap((row,i)=>row.flatMap((field,j)=>field?.plan?[values[i][j]]:[]));
  const dependencies=campaign()?paperRuns().filter(r=>linkedPlans.has(r.plan_id)):runs;
  const measured=cells.filter(v=>v&&!v.includes('Conflict')).length;
- const heading=campaign()?(cells.length?`${measured} of ${cells.length} linked results recorded`:'Manuscript results'):null;
+ const pendingCells=cells.length-measured;
+ const heading=campaign()?(pendingCells?`${pendingCells} ${pendingCells===1?'measurement':'measurements'} pending`:cells.length?'All measurements recorded':'Manuscript results'):null;
  const complete=new Set(runs.filter(r=>r.paper_ready===true&&r.progress.epoch===r.progress.target).map(r=>r.plan_id)).size;
  const multi=sheet.rows.some(row=>row.some(f=>f?.plan?.endsWith('-s*')));
  const loading=sheet.milestones&&runs.some(r=>!extras(r));
  const stats=multi&&!campaign()?'Each cell shows the mean and seed count. Sample SD appears from two seeds.':'';
  const change=(id,label,attrs='')=>btn('paperView',esc(label),`data-value="${esc(id)}" ${attrs}`);
- const toolbar=Object.entries(sections).map(([section,label])=>{
+ const toolbar=campaign()?'':Object.entries(sections).map(([section,label])=>{
    const ids=inSection(section),selected=section===sheet.section;
    return change(selected?paperView:ids[0],label+' · '+ids.length,`class="${selected?'active':''}" aria-pressed="${selected}"`);
  }).join('');
  const reference=ref ? `<a class="citation" href="${esc(ref.source)}" target="_blank" rel="noopener noreferrer">${sourceName(sheet)} PDF ${icon('arrow',14)}</a>`:'';
- const exportButton=(k,label,primary=false)=>btn(k,label,`class="${primary?'primary':''}" ${loading?'disabled':''}`);
+ const exportButton=(k,label,primary=false)=>btn(k,label,`data-value="${esc(paperView)}" aria-label="Export ${esc(campaign()?sheetNumber(paperView):paperView)} as ${esc(k==='tex'?'LaTeX':k==='md'?'Markdown':'CSV')}" class="${primary?'primary':''}" ${loading?'disabled':''}`);
  const groupLabel=title=>`<tr class="group-label"><th scope="rowgroup" colspan="${sheet.headers.length}">${esc(title)}</th></tr>`;
  function lines(data,live){
    return data.map((row,i)=>{
-     const sep=live&&row.slice(0,2).some(v=>/^SEP(?:$| · )/.test(v));
+     const sep=live&&row.slice(0,sheet.headers[1]==='Training motion'?3:2).some(v=>/^SEP(?:$| · )/.test(v));
      return `<tr class="${sep?'sep-row':''}">`+row.map((v,j)=>{
        const field=live&&sheet.rows[i][j];
        const hint=field?.plan ? planIds(field.plan).join(', ')+' · '+field.metric+
@@ -1308,28 +1456,31 @@ function paperPage(){
        const attrs=j===0?'scope="row"':v===''?'aria-label="No measurement yet"':'';
        const type=live&&sheet.headers[j]==='SEP'?'sep-column':v==='–'?'dim':'';
        const source=live&&j===0&&sheet.rowSources?.[i];
-       const credit=source?`<small class="credit">${esc(source)}</small>`:'';
+       const credit=source&&!String(v).toLowerCase().includes('('+source.toLowerCase()+')')?`<small class="credit">${esc(source)}</small>`:'';
        const text=esc(v).replace(/( \([123]\/3\))/g,'<span class="seeds">$1</span>');
        const direction=live&&j===metricColumn?badge(rowGoals[i]):'';
        return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}${direction}${credit}</${cell}>`;
      }).join('')+'</tr>';
    }).join('');
  }
+ const actions=`<div class="flex export-actions">${exportButton('csv','CSV')}${exportButton('md','Markdown')}${exportButton('tex',icon('download')+'LaTeX',true)}</div>`;
  const prefix=sheet.section==='ICCV'?'Table '+paperView:paperView;
- return `<div class="heading row"><div><h1>Paper tables</h1>
- <p>${campaign()?'Manuscript results and verified evaluations from Arran and Paris.':'Published references and completed measurements from Arran and AWS Paris.'}</p></div>
- <div class="flex">${exportButton('csv','CSV')}${exportButton('md','Markdown')}${exportButton('tex',icon('download')+'LaTeX',true)}</div></div>
+ const picker=campaign()?'':`<div class="heading row"><div><h1>Paper tables</h1>
+ <p>Published references and completed measurements from Arran and AWS Paris.</p></div>
+ ${actions}</div>
  <div class="sheet-picker row">
  <div class="seg">${toolbar}</div>
  <div class="flex">
  <select id="report" aria-label="Select table">${group.map(k=>opt(k,sheetLabel(k),paperView)).join('')}</select>
  ${change(group[(pos+group.length-1)%group.length],'‹','aria-label="Previous table"')}
  ${change(group[(pos+1)%group.length],'›','aria-label="Next table"')}</div></div>
- <section class="surface paper" data-sheet="${esc(paperView)}">
- <div class="table-head"><div class="row"><h2>${esc(ref?prefix+' · ':'')}${esc(sheet.title)}${badge(titleGoal)}</h2>${reference}</div>
+ `;
+ const headingText=campaign()?`<span class="table-number">${esc(sheetNumber(paperView))}</span> ${esc(sheetHeading(paperView))}`:esc((ref?prefix+' · ':'')+sheet.title);
+ return `${picker}<section class="surface paper" id="${esc(sheetAnchor(paperView))}" data-sheet="${esc(paperView)}">
+ <div class="table-head"><div class="row"><h2>${headingText}${badge(titleGoal)}</h2>${campaign()?actions:reference}</div>
  <p>${esc(ref?.note||sheet.caution)}</p>
  ${ref&&sheet.caution?`<p class="protocol-note">${esc(sheet.caution)}</p>`:''}
- ${legend([...rowGoals,...colGoals])}
+ ${campaign()?'':legend([...rowGoals,...colGoals])}
  ${ref?.rows.some(row=>row.some(v=>/[↑↓]/.test(v)))?'<p>Arrows inside published values show changes from the baseline.</p>':''}
  ${conflict?'<p role="alert" class="conflict">Duplicate seed records share a protocol. Check the source runs before using these cells.</p>':''}
  ${loading?'<p role="status">Waiting for the checkpoint reports. Refresh if a report is unavailable.</p>':''}</div>
@@ -1338,21 +1489,43 @@ function paperPage(){
  ${ref?`<tbody>${groupLabel(sourceName(sheet)+' · Published')}${lines(ref.rows,false)}</tbody>`:''}
  ${values.length?`<tbody class="campaign">${groupLabel(heading||'Campaign · '+complete+' of '+needed+' final run reports · '+measured+' of '+cells.length+' cells measured')}${lines(values,true)}</tbody>`:''}
  </table></div>
- ${values.length?`<div class="foot row"><div>${stats} Blank cells await measurements. A dash marks unavailable or inapplicable results.
+ ${values.length&&!campaign()?`<div class="foot row"><div>${stats} Blank cells await measurements. A dash marks unavailable or inapplicable results.
  ${runs.length?'Different protocols stay separate.':''}</div>${methods?change(methods,'View method columns'):''}</div>`:''}
- </section>
- ${!dependencies.length?'':`<details class="surface sources"><summary>Source runs · ${dependencies.length}</summary>
+ ${!campaign()?'</section>':''}
+ ${!dependencies.length?'':`<details class="${campaign()?'':'surface '}sources"><summary>Source runs · ${dependencies.length}</summary>
  ${dependencies.map(r=>`<div class="row foot"><button class="link" data-open="${esc(key(r))}">${esc(r.plan_id)} · ${esc(src(r))}</button>
- ${campaign()?pill(r):''}<span>${runs.includes(r)?tag(r.protocol)+' · ':''}${esc(r.protocol)}</span></div>`).join('')}</details>`}`;
+ ${campaign()?pill(r):''}<span>${runs.includes(r)?tag(r.protocol)+' · ':''}${esc(r.protocol)}</span></div>`).join('')}</details>`}${campaign()?'</section>':''}`;
 }
 function render(){
- const prev=tab==='paper'?page.querySelector('.paper'):null;
+ const all=tab==='paper'&&campaign();
+ const positions=all?Array.from(page.querySelectorAll?.('.paper[data-sheet]')||[],el=>({
+    id:el.id, left:el.querySelector('.tablewrap').scrollLeft, open:el.querySelector('.sources')?.open,
+    top:el.getBoundingClientRect().top,bottom:el.getBoundingClientRect().bottom
+ })):[];
+ const index=all?page.querySelector('.table-index'):null;
+ const indexTop=index?.scrollTop;
+ const selected=index?.querySelector('[aria-current]')?.dataset.value;
+ const prev=!all&&tab==='paper'?page.querySelector('.paper'):null;
  const left=prev?.querySelector('.tablewrap')?.scrollLeft;
  const expanded=page.querySelector('.sources')?.open;
  const focus=document.activeElement=== $('find')?$('find').selectionStart:null;
  plots.clear();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- page.innerHTML=tab==='queue'?queuePage():tab==='runs'?runPage():tab==='compare'?comparePage():paperPage();
+ page.innerHTML=tab==='queue'?queuePage():tab==='runs'?runPage():tab==='compare'?comparePage():all?manuscriptPage():paperPage(paperView);
+ if(all){
+   for(const pos of positions){
+     const view=$(pos.id);
+     if(!view)continue;
+     if(pos.left)view.querySelector('.tablewrap').scrollLeft=pos.left;
+     const detail=view.querySelector('.sources');
+     if(pos.open&&detail)detail.open=true;
+   }
+   const anchor=positions.find(p=>p.bottom>80&&p.top<=80);
+   if(anchor&&$(anchor.id))window.scrollBy(0,$(anchor.id).getBoundingClientRect().top-anchor.top);
+   const sidebar=page.querySelector('.table-index');
+   if(sidebar&&indexTop)sidebar.scrollTop=indexTop;
+   activeLink(selected||paperView);
+ }
  if(prev?.dataset.sheet===paperView&&tab==='paper'){
    if(left)page.querySelector('.tablewrap').scrollLeft=left;
    const sources=page.querySelector('.sources');
@@ -1385,11 +1558,11 @@ function download(name,body,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type}));
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 }
-function exportData(kind){
+function exportData(kind,sheetId=paperView){
  const set=tab==='compare'?rows.filter(r=>chosen.has(key(r))):ordered();
  const keys=finalKeys(set);
- const table=tab==='paper'?paperData():[['run_id','plan_id','source','model','dataset','seed','epoch','target','status','protocol','paper_ready','archive_complete','updated_at',...keys],...set.map(r=>[r.run_id,r.plan_id,r.source,r.metadata?.model,r.metadata?.dataset,r.metadata?.seed,r.progress.epoch,r.progress.target,state(r),r.protocol,r.paper_ready,r.archive_complete,r.updated_at,...keys.map(k=>r.summary[k])])];
- const name=(tab==='paper'?'table-'+paperView.replaceAll(' ','-'):tab)+'.'+kind;
+ const table=tab==='paper'?paperData(sheetId):[['run_id','plan_id','source','model','dataset','seed','epoch','target','status','protocol','paper_ready','archive_complete','updated_at',...keys],...set.map(r=>[r.run_id,r.plan_id,r.source,r.metadata?.model,r.metadata?.dataset,r.metadata?.seed,r.progress.epoch,r.progress.target,state(r),r.protocol,r.paper_ready,r.archive_complete,r.updated_at,...keys.map(k=>r.summary[k])])];
+ const name=(tab==='paper'?(campaign()?sheetAnchor(sheetId):'table-'+sheetId.replaceAll(' ','-')):tab)+'.'+kind;
  if(kind==='csv'){
    const csv=v=>v!=='-'&&typeof v==='string'&&/^\s*[=+@-]/.test(v)&&!Number.isFinite(parseFloat(v))?"'"+v:String(v??'');
    download(name,table.map(row=>row.map(v=>'"'+csv(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n','text/csv');return;
@@ -1478,8 +1651,10 @@ function warn(){if(!$('board').hidden)$('notice').textContent='Some data could n
 async function getVisible(){
  const id=generation;
  const sheet=sheets[paperView];
- const curves=new Set(tab==='paper'&&sheet.milestones?studyRuns(sheet,paperRuns()):[]);
+ const shown=campaign()?Object.values(sheets):[sheet];
+ const curves=new Set(tab==='paper'?shown.filter(s=>s.milestones).flatMap(s=>studyRuns(s,paperRuns())):[]);
  const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r)&&(!campaign()||inCampaign(r)))||(tab==='compare'&&chosen.has(key(r)))||curves.has(r));
+ if(!list.some(r=>!extras(r)))return;
  const res=await Promise.allSettled(list.map(loadDetail));
  if(id!==generation)return;
  if(res.some(r=>r.status==='rejected'))warn();
@@ -1491,7 +1666,9 @@ async function refresh(){
  try{
    const data=await get('index.json',etag);
    if(id!==generation)return;
+   const initial=!campaign();
    if(data){
+     if(gated&&!data.content.sep_tables?.['1']?.rows)throw Error('Manuscript feed unavailable');
      const next=Object.entries(data.content.runs).map(([k,r])=>{
        if(!/^(arran|batch)\/[A-Za-z0-9][A-Za-z0-9._-]{0,219}$/.test(k)||key(r)!==k||r.path!==k+'/metrics.json')throw Error('Invalid index');
        return r;
@@ -1500,7 +1677,10 @@ async function refresh(){
    }
    $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
    $('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+   const anchor=initial&&campaign()&&tableLocation();
+   if(anchor)tab='paper';
    render();
+   if(anchor)jumpTo(anchor,false);
    // A prior detail fetch may have failed even if the index is unchanged.
    await getVisible();
  }catch(err){
@@ -1511,14 +1691,25 @@ async function refresh(){
    }
  }finally{if(id===generation){if(gated)scheduleRecovery();$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}}
 }
-function navigate(next){
+function navigate(next,target){
  if(next==='compare'&&!chosen.size){
    const ranked=paperRuns().filter(r=>trained(r)&&r.summary.retrieval_val_mrr!=null).sort((a,b)=>b.summary.retrieval_val_mrr-a.summary.retrieval_val_mrr);
    const initial=ranked.length>=2?ranked:paperRuns().filter(active);
    initial.slice(0,3).forEach(r=>chosen.add(key(r)));
  }
- tab=next;window.scrollTo(0,0);render();getVisible();
+ tab=next;
+ if(campaign()){
+   if(tab==='paper')paperView=target||'1';
+   storeLocation(tab==='paper'?(target?sheetAnchor(target):'tables'):'');
+ }
+ window.scrollTo(0,0);render();getVisible();
+ if(campaign()&&tab==='paper'&&target)jumpTo(target,false);
 }
+window.addEventListener('hashchange',()=>{
+ if(!campaign())return;
+ const anchor=tableLocation();
+ if(anchor)navigate('paper',anchor==='tables'?null:anchor);
+});
 document.addEventListener('click',event=>{
  const el=event.target.closest('[data-tab],[data-act],[data-open]');
  if(!el||event.target.closest('[data-select]'))return;
@@ -1539,9 +1730,12 @@ document.addEventListener('click',event=>{
    case 'compare':navigate('compare');return;
    case 'remove':chosen.delete(value);break;
    case 'clear':chosen.clear();break;
-   case 'tableLink':paperView=value;navigate('paper');return;
+   case 'tableLink':navigate('paper',value);return;
+   case 'jump':
+    if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();jumpTo(value);return;
    case 'paperView':paperView=value;getVisible();break;
-   case 'csv':case 'tex':case 'md':exportData(act);return;
+   case 'csv':case 'tex':case 'md':exportData(act,value);return;
    default:return;
  }
  render();
@@ -1552,6 +1746,7 @@ document.addEventListener('change',e=>{
    if(el.checked&&chosen.size>=6){el.checked=false;$('notice').textContent='Select up to six runs.';return;}
    pick(el.dataset.select);
  }else switch(el.id){
+    case 'table-jump':jumpTo(el.value);return;
     case 'report':paperView=el.value;getVisible();break;
     case 'series':series=el.value;offset=0;break;
     case 'queue-state':queueState=el.value;break;
