@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="feed-url" content="https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pExgZMvNJYsgTnIidA92U6lOlDyPjQtwPAg2bq4SkAs='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iwzQ/eExCFErm/MMNM/nGi0RXI9rIOUUhS6z/LHUGjc='; style-src 'unsafe-inline'; connect-src https://z0bryif9hg.execute-api.eu-west-3.amazonaws.com/feed/ wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="socket-url" content="wss://8kq9bn3i64.execute-api.eu-west-3.amazonaws.com/live">
   <title>SEP · Experiment dashboard</title>
   <link rel="icon" href="data:,">
@@ -164,6 +164,52 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
  .paper th[scope=row]{max-width:120px;white-space:normal;overflow-wrap:anywhere;padding-left:12px}
  .paper .table-head h2{font-size:16px}
 }
+
+/* Private campaign queue and manuscript provenance. */
+.queue-counts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.queue-counts div{display:flex;align-items:center;gap:10px;color:#566178;font-weight:500;font-size:13px}
+.queue-counts strong{font-weight:630;letter-spacing:-.5px;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.queue-counts div:first-child strong{color:var(--mint)}
+.queue-group{margin-bottom:20px;overflow:hidden}
+.queue-group ul{margin:0;padding:0;list-style:none}
+.queue-group .table-head{padding-block:16px}
+.queue-group .table-head span{color:#53607a;font-size:12px;font-weight:550}
+.queue-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.25fr) minmax(130px,1fr) minmax(0,1.2fr);gap:16px;align-items:center;padding:12px 20px;border-top:1px solid #eceef4;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.queue-row.working{box-shadow:inset 3px 0 #169877;background:#f7fcfa}
+.queue-head{background:#f8f9fc;font-weight:550;font-size:12px;color:#657089;padding-block:10px}
+.queue-row .link{color:var(--ink);font-weight:600;white-space:normal;text-align:left}
+.queue-row .link:hover{color:var(--accent)}
+.queue-row small,.credit{display:block;color:#616e87;font-size:11.5px;margin-top:3px;font-weight:450}
+.queue-progress{font-variant-numeric:tabular-nums;font-size:12px}
+.queue-progress .track{margin-top:6px}
+.queue-progress .row{gap:3px;flex-wrap:wrap}
+.queue-tables{display:flex;flex-wrap:wrap;gap:4px}
+.queue-tables button{color:#5140ac;background:#f4f2ff;font-size:11px;min-height:24px;padding:1px 7px;border:0;border-radius:5px}
+.queue-tables button:hover{background:#e6e1ff}
+.paper .credit{font-size:10.5px}
+@media(max-width:1000px){
+ .queue-row{gap:12px;padding-inline:14px}
+ .top{gap:16px}nav{gap:14px}#logo{padding-right:14px}
+}
+@media(max-width:760px){
+ .queue-counts{gap:8px}
+ .queue-counts div{display:block;font-size:11.5px}
+ .queue-counts strong{display:block;font-size:20px}
+ .queue-row{padding:15px 16px;grid-template-columns:1fr minmax(106px,34%);grid-template-areas:"name status" "site progress" "links links";gap:10px 14px}
+ .queue-head{display:none}
+ .queue-name{grid-area:name}
+ .queue-site{grid-area:site;font-size:12px}
+ .queue-progress{grid-area:progress;font-size:11px}
+ .queue-status{grid-area:status}
+ .queue-tables{grid-area:links}
+ .queue-tables button{min-height:28px;min-width:30px}
+ .queue-group .table-head{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:470px){
+ nav{gap:8px}
+ nav button{font-size:12px}
+ nav button svg{display:none}
+}
 </style>
   
   
@@ -187,6 +233,7 @@ summary{cursor:pointer;font-weight:550;margin-top:15px}
     <header><div class="wrap top">
       <div id="logo"></div>
       <nav aria-label="Workspace">
+        <button data-tab="queue" id="queue-tab" hidden>Queue</button>
         <button data-tab="runs">Runs</button>
         <button data-tab="compare">Compare</button>
         <button data-tab="paper">Paper tables</button>
@@ -581,12 +628,16 @@ function studyRuns(sheet, rows) {
     const id = r.plan_id;
     if (!ids.has(id) || typeof r.protocol !== 'string' || !r.protocol.trim()) return false;
     const seed = Number(id.match(/-s([012])(?:-|$)/)?.[1] ?? 0);
-    const target = /-cost$|-e2000-/.test(id) ? 1 : id.startsWith('M-') ? 200 :
+    const timing = /^B-[A-Za-z]+$/.test(id);
+    const probe = /^O-curve-(1000|1500)$/.exec(id);
+    const target = probe ? Number(probe[1]) : timing || /-cost$|-e2000-/.test(id) ? 1 : id.startsWith('M-') ? 200 :
       /^L-.*-(scratch|transfer)-/.test(id) ? 300 : 2000;
     const dataset = id.endsWith('-cost') ? 'synthetic' : id.startsWith('M-') ? 'movi' :
       id.startsWith('L-') ? 'lvis' : /^(X-)?O-/.test(id) ? '3diebench' : '3dieb-t';
     const verified = Array.isArray(r.verified_epochs) && r.verified_epochs.includes(target);
-    return r.metadata?.seed === seed && (!r.metadata.dataset || r.metadata.dataset === dataset) &&
+    const datasetMatch = !r.metadata?.dataset || r.metadata.dataset === dataset ||
+      (timing && r.metadata.dataset === 'synthetic');
+    return (r.metadata?.seed === seed || (timing && r.metadata?.seed == null)) && datasetMatch &&
       r.progress?.target === target && Number.isInteger(r.progress.epoch) &&
       r.progress.epoch >= 0 && r.progress.epoch <= target &&
       (r.paper_ready === true || sheet.milestones) &&
@@ -595,9 +646,10 @@ function studyRuns(sheet, rows) {
   });
 }
 
-function seedEstimate(values, digits, count, suffix) {
+function seedEstimate(values, digits, count, suffix, colour = false) {
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const format = x => x.toFixed(digits) + suffix;
+  const format = x => (colour && x && Math.abs(x) < .5 * 10 ** -digits
+    ? x.toPrecision(1) : x.toFixed(digits)) + suffix;
   let text = format(mean);
   if (values.length > 1) {
     const variance = values.reduce((s, x) => s + (x - mean) ** 2, 0) / (values.length - 1);
@@ -609,7 +661,7 @@ function seedEstimate(values, digits, count, suffix) {
 
 // Protocols include the dataset fingerprint. Resolve each cell independently
 // so one row can span two datasets without pooling incompatible observations.
-function evaluateSheet(sheet, rows, detail) {
+function evaluateSheet(sheet, rows, detail = run => run) {
   const runs = studyRuns(sheet, rows);
   const protocols = [...new Set(runs.map(r => r.protocol))].sort();
   const tag = p => 'P' + (protocols.indexOf(p) + 1);
@@ -625,7 +677,7 @@ function evaluateSheet(sheet, rows, detail) {
       return run.paper_ready === true && run.progress.epoch === run.progress.target ? run.summary : null;
     }
     if (run.progress.epoch < epoch) return null;
-    return detail(run)?.checkpoints?.find(c => c.epoch === epoch && c.status === 'complete')?.summary;
+    return (detail(run)?.checkpoints ?? run.checkpoints)?.find(c => c.epoch === epoch && c.status === 'complete')?.summary;
   }
 
   let conflict = false;
@@ -641,6 +693,13 @@ function evaluateSheet(sheet, rows, detail) {
         const values = (indexed.get(id) || []).filter(r => r.protocol === protocol)
           .map(r => read(r, epoch)).filter(Boolean);
         if (values.length > 1) duplicate = true;
+        // A verified manuscript measurement can supply seed 0 when its
+        // historical checkpoint has no dashboard row. Never mix protocols or
+        // count an imported seed twice.
+        if (field.requireAll && id === ids[0] && Number.isFinite(field.seed0) &&
+            !(indexed.get(id) || []).some(r => Number.isFinite(read(r, epoch)?.[metric]))) {
+          return field.seed0 * factor;
+        }
         const value = values[0]?.[metric];
         return Number.isFinite(value) ? value * factor : null;
       }
@@ -654,11 +713,13 @@ function evaluateSheet(sheet, rows, detail) {
           if (baseline !== null) differences.push(v - baseline);
         }
       }
-      const estimate = values => seedEstimate(values, digits, ids.length, suffix);
+      const estimate = values => seedEstimate(values, digits, ids.length, suffix, metric.includes('_hue_'));
       let text = '';
       if (duplicate) {
         conflict = true;
         text = 'Conflict';
+      } else if (field.requireAll && xs.length !== ids.length) {
+        continue;
       } else if (deltaOnly) {
         if (differences.length) text = estimate(differences);
       } else if (xs.length) {
@@ -783,7 +844,7 @@ const paperSheets = (() => {
   study('curves','Convergence across methods',['Training','Epoch',...columns.slice(1)],
     pairs.flatMap(g => epochs.flatMap(epoch => [top,rot].map((k,i) =>
       [datasets[g],String(epoch),mainLabels[i],...across(g,k,{epoch})]))),
-    'Each entry uses the completed probe at that epoch.', true);
+    'Intermediate checkpoints measure top-1 accuracy and rotation R² only. The final values come from the epoch 2000 evaluation.', true);
   study('paired','Paired differences by training seed',
     ['Training','Metric','SEP − EquiCaps','SEP − seq-JEPA','SEP − SEN'],
     pairs.flatMap(g => [...mainKeys,'retrieval_val_mrr'].flatMap((k,i) =>
@@ -900,6 +961,7 @@ const socketUrl=document.querySelector('meta[name="socket-url"]').content;
 const gated=Boolean(remote);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ queue:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
  runs:'M3 12h4l3-8 4 16 3-8h4',compare:'M4 20V9m6 11V4m6 16v-8m5 8H2',
  paper:'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
  refresh:'M20 5v6h-6M19 10a7.5 7.5 0 1 0-.6 6',lock:'M6 10h12v11H6zM9 10V7a3 3 0 0 1 6 0v3',
@@ -914,6 +976,8 @@ for(const b of document.querySelectorAll('nav button')) b.insertAdjacentHTML('af
 $('logout').innerHTML=icon('lock'); $('refresh').innerHTML=icon('refresh'); $('logout').hidden=!gated;
 const colors=['#6953de','#0d9985','#d87637','#2673c8','#bc5482','#697388'];
 const names={
+ backbone_classification_macro_top1:'Macro recall',train_pairs_sec:'Training pairs/s',
+ pretraining_parameters:'Pretraining parameters',projector_parameters:'Projector parameters',
  top1_pct:'Object top-1',rotation_r2:'Rotation R²',map_pct:'mAP',ap50_pct:'AP50',ap75_pct:'AP75',
  loss:'Training loss',online_top1:'Online top-1',online_top5:'Online top-5',online_rotation:'Online rotation R²',invariant_top1:'Invariant top-1',pose_top1:'Pose top-1',pose_rotation:'Pose rotation R²',
  backbone_classification_top1:'Backbone top-1',backbone_classification_top5:'Backbone top-5',saved_classifier_top1:'Saved top-1',saved_classifier_top5:'Saved top-5',
@@ -939,10 +1003,10 @@ function goal(k){
  if(/_hue_(combined|floor|spotlight)$/.test(k))return zero;
  if(/(^|_)(loss|pre|mse|mean_distance|angular_error_deg|geodesic_(mean|median|p90)_deg)$/.test(k))return lower;
  if(/^(seconds($|_per_)|peak_.*_bytes$|(forward|training)_flops_)/.test(k))return lower;
- if(['total','encoder_and_projector','backbone','projector','online_heads'].includes(k))return lower;
+ if(['pretraining_parameters','projector_parameters','total','encoder_and_projector','backbone','projector','online_heads'].includes(k))return lower;
  if(/(^|_)(top[15](_two_view_average)?|hits_at_[15]|mrr|accuracy_within_\d+deg)$/.test(k))return higher;
  if(/_(rotation|translation|r2|r2_mean|pct)$/.test(k))return higher;
- if(['pairs_per_second','images_per_second','direct_translation_zero_baseline'].includes(k))return higher;
+ if(['train_pairs_sec','pairs_per_second','images_per_second','direct_translation_zero_baseline'].includes(k))return higher;
  // Counts, settings and unknown fields have no assumed preference.
  return null;
 }
@@ -960,9 +1024,10 @@ const scale=k=>/hits_at_|^(online|invariant|pose)_top/.test(k)?100:timingScale[k
 const unit=k=>pct(k)?'%':k.endsWith('_deg')?'°':'';
 function num(n,k){
  if(!Number.isFinite(n))return '—';
- if(['batch_size','projector','total'].includes(k))return nice(n);
+ if(['batch_size','projector','total','projector_parameters','pretraining_parameters'].includes(k))return nice(n);
  const value=n*scale(k);
  if(timingScale[k]&&value>0&&value<0.001)return value.toPrecision(3);
+ if(goal(k)===zero&&value&&Math.abs(value)<0.0005)return value.toPrecision(1);
  return value.toFixed(unit(k)?2:3)+unit(k);
 }
 const clean=x=>String(x||'').replaceAll('_',' ').replaceAll('-',' ').replace(/\s+/g,' ').trim();
@@ -981,18 +1046,19 @@ function title(r){
  return clean(id.replace(/_s\d+(-[a-f0-9]{10})?$/,'')).replace(/^./,s=>s.toUpperCase());
 }
 const dataset=r=>({'3dieb-t':'3DIEBench-T','3diebench':'3DIEBench'}[r.metadata?.dataset]||r.metadata?.dataset||'');
-const src=r=>r.source==='arran'?'Arran':'AWS Paris';
+const src=r=>r.metadata?.site||(r.source==='arran'?'Arran':'AWS Paris');
 function evaluationStep(r){
  const e=r.progress?.evaluation;
+ if(e?.last==='curve')return 'Checkpoint '+e.epoch+' · top-1 and rotation R² saved';
  return e ? 'Checkpoint '+e.epoch+' · '+e.completed+'/'+e.total+' stages · '+e.last+' saved' : '';
 }
 const subtitle=r=>[src(r),dataset(r),evaluationStep(r),r.metadata?.seed!=null?'Seed '+r.metadata.seed:''].filter(Boolean).join(' · ');
 const trained=r=>r.progress.target>0&&r.progress.epoch>=r.progress.target;
-const live=r=>['training','evaluating','queued'].includes(r.status);
+const live=r=>['training','evaluating'].includes(r.status);
 function state(r){
  return r.status==='partial'&&trained(r)?'trained':r.status;
 }
-const active=live;
+const active=r=>live(r)||(!campaign()&&r.status==='queued');
 const pill=r=>`<span class="pill ${esc(state(r))}">${esc(({training:'Training',queued:'Queued',evaluating:'Evaluating',partial:'Partial',failed:'Failed',trained:'Trained',complete:'Complete'})[state(r)]||'Unknown')}</span>`;
 const metric=(label,val)=>`<div><span class="metricname">${label}</span><strong>${val}</strong></div>`;
 const track=(fraction,c)=>`<div class="track"><span style="width:${Math.min(100,Math.max(0,100*fraction))}%;--series:${c}"></span></div>`;
@@ -1014,6 +1080,68 @@ const eta=r=>{
 };
 const cols=['backbone_classification_top1','retrieval_val_mrr','retrieval_val_hits_at_1','direct_rotation_geodesic_median_deg'];
 let rows=[],etag='',authorization='',tab='runs',search='',filter='all',source='all',sort='default',desc=true,offset=0,trend='loss',compareMetric='',detailMetric='loss',detailId='',paperView='1',session=null,generation=0;
+const inCampaign=r=>r.campaign==='iccv-20261218';
+let sheets=paperSheets,series='all',queueSite='all',queueState='all';
+const campaign=()=>sheets!==paperSheets;
+const paperRuns=()=>campaign()?rows.filter(inCampaign):rows;
+function selectSheets(data){
+ const upgraded=Boolean(data?.['1']?.rows);
+ if(upgraded!==campaign()){
+   tab=upgraded?'queue':'runs';
+   paperView='1';series='all';queueState='all';queueSite='all';offset=0;
+ }
+ sheets=upgraded?data:paperSheets;
+ if(!Object.hasOwn(sheets,paperView))paperView='1';
+ $('queue-tab').hidden=!upgraded;
+}
+const site=r=>r.metadata?.site||(r.source==='arran'?'Arran':'Paris');
+function allocation(r){
+ const gpu=r.metadata?.gpu;
+ return [site(r),gpu!=null&&gpu!==''?(/^\d+$/.test(gpu)?'GPU '+gpu:gpu):''].filter(Boolean).join(' · ');
+}
+function queuePage(){
+ const campaignRows=paperRuns();
+ const visible=campaignRows.filter(r=>(queueSite==='all'||site(r)===queueSite)&&
+   (queueState==='all'||(queueState==='active'?active(r):r.status===queueState)));
+ const select=(id,aria,items,current)=>`<select id="${id}" aria-label="${aria}">${items.map(([k,v])=>opt(k,v,current)).join('')}</select>`;
+ const linked=Object.entries(sheets).map(([id,sheet])=>[id,sheetPlans(sheet)]);
+ const rank=r=>({training:0,evaluating:0,failed:1,queued:2,complete:4})[r.status]??3;
+ const line=r=>{
+   const tableLinks=linked.filter(([,plans])=>plans.has(r.plan_id)).map(([id])=>
+     btn('tableLink',esc(id),`data-value="${esc(id)}" aria-label="Open ${esc(sheets[id].title)}"`)).join('');
+   const p=r.progress,f=percentDone(r),m=r.metadata||{};
+   const progress=m.profile==='curve'?'Epoch '+nice(p.target):p.target===1?'Timing':nice(p.epoch)+' / '+nice(p.target);
+   const phase=[m.phase,eta(r)].filter(Boolean).join(' · ');
+   const sub=[dataset(r),p.target!==1&&m.seed!=null?'Seed '+m.seed:''].filter(Boolean).join(' · ');
+   return `<li class="queue-row${active(r)?' working':''}">
+     <div class="queue-name"><button class="link" data-open="${key(r)}" title="${esc(r.plan_id)}">${esc(title(r))}</button><small>${esc(sub)}</small></div>
+     <div class="queue-site">${esc(allocation(r))}</div>
+     <div class="queue-status">${pill(r)}<small>${esc(phase)}</small></div>
+     <div class="queue-progress"><div class="row"><span>${esc(progress)}</span><b>${(100*f).toFixed(0)}%</b></div>${track(f,active(r)?'#098569':'#7561d8')}</div>
+     <div class="queue-tables">${tableLinks}</div>
+   </li>`;
+ };
+ const group=(priority,label)=>{
+   const subset=visible.filter(r=>(r.metadata?.priority==='Main'?'Main':'Supplement')===priority)
+     .sort((a,b)=>rank(a)-rank(b)||(a.metadata?.order??0)-(b.metadata?.order??0));
+   if(!subset.length)return '';
+   return `<section class="queue-group surface">
+     <div class="row table-head"><h2>${label}</h2><span class="dim">${subset.filter(r=>r.status==='complete').length} of ${subset.length} complete</span></div>
+     <div class="queue-row queue-head"><span>Experiment</span><span>Allocation</span><span>Status</span><span>Progress</span><span>Tables</span></div>
+     <ul>${subset.map(line).join('')}</ul></section>`;
+ };
+ const count=(label,test)=>`<div><strong>${campaignRows.filter(test).length}</strong> ${label}</div>`;
+ return `<div class="row heading"><div><h1>Experiment queue</h1><p>${campaignRows.length} jobs across Arran and Paris. Main results have priority.</p></div>
+   <div class="flex">
+    ${select('queue-site','Filter by site',[['all','All sites'],['Arran','Arran'],['Paris','Paris']],queueSite)}
+    ${select('queue-state','Filter jobs',[['all','All jobs'],['active','In progress'],['queued','Queued'],['failed','Failed'],['complete','Complete']],queueState)}
+   </div></div>
+   <div class="queue-counts">${count('In progress',active)}${count('Queued',r=>r.status==='queued')}${count('Complete',r=>r.status==='complete')}${count('Failed',r=>r.status==='failed')}</div>
+   ${group('Main','Main manuscript')}${group('Supplement','Supplementary material')}
+   ${visible.length?'':noResults('No jobs match these filters.')}
+   <p>Progress tracks training epochs or timing steps. Completion includes the scheduled evaluations. Select an experiment for its report or a table number for its results.</p>`;
+}
+
 const chosen=new Set(),cache=new Map(),plots=new Map();
 const pending=new Map();
 let nextRead=0;
@@ -1048,10 +1176,13 @@ function card(r,i){
  ${linePlot([[r,c]],trend)}
  <div class="row progress"><b>${(100*f).toFixed(1)}%</b>${track(f,c)}<span class="muted">${esc(eta(r)||fmtTime(r.updated_at))}</span></div></article>`;
 }
+function historyRows(){
+ return series==='all'?rows:rows.filter(r=>inCampaign(r)===(series==='current'));
+}
 function ordered(){
  const scored=r=>Object.keys(r.summary).length>0;
  const weight=r=>active(r)?5:r.plan_id==='J-SEP-s0'?4:trained(r)&&scored(r)?3:trained(r)?2:1;
- return rows.filter(r=>(filter==='all'||(filter==='active'?active(r):filter==='trained'?trained(r):filter==='results'?scored(r):!trained(r)&&!active(r)))&&(source==='all'||r.source===source)
+ return historyRows().filter(r=>(filter==='all'||(filter==='active'?active(r):filter==='trained'?trained(r):filter==='results'?scored(r):!trained(r)&&!active(r)))&&(source==='all'||r.source===source)
  &&[title(r),r.plan_id,r.run_id,r.metadata?.model,subtitle(r)].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>{
    const get=r=>sort==='default'?weight(r):sort==='name'?title(r):sort==='epoch'?r.progress.epoch:sort==='updated'?Date.parse(r.updated_at):r.summary[sort];
    const x=get(a),y=get(b);
@@ -1077,7 +1208,7 @@ function runTable(){
  <div class="flex">${chosen.size?btn('compare',`Compare (${chosen.size})`,'class="primary"'):''}${btn('prev','Previous',offset?'':'disabled')}${btn('next','Next',offset+pageSize<list.length?'':'disabled')}</div></div>`;
 }
 function runPage(){
- const activeRows=rows.filter(active);
+ const activeRows=paperRuns().filter(active);
  const count=rows.filter(trained).length;
  return `<div class="row heading"><div><h1>Experiment runs</h1><p>${rows.length} runs across Arran and AWS Paris · ${count} finished training</p></div>
  <div class="actions">${btn('csv',icon('download')+'Export CSV')}${btn('compare',icon('compare')+'Compare runs','class="primary"')}</div></div>
@@ -1085,8 +1216,9 @@ function runPage(){
  <div class="row section"><div class="flex"><h2>In progress</h2><span class="counter">${activeRows.length}</span></div>
  ${activeRows.length?switcher('trend',{loss:'Loss',online_top1:'Online top-1',online_rotation:'Rotation R²'},trend):''}</div>
  <div class="cards">${activeRows.length?activeRows.map(card).join(''):'<div class="surface empty">No runs currently in progress.</div>'}</div>
- <section class="surface"><div class="table-head row"><div class="flex"><h2>Run history</h2><span class="counter">${rows.length}</span></div>
+ <section class="surface"><div class="table-head row"><div class="flex"><h2>Run history</h2><span class="counter">${historyRows().length}</span></div>
  <div class="actions"><label class="field">${icon('search')}<input id="find" type="search" value="${esc(search)}" placeholder="Search runs" aria-label="Search runs"></label>
+ ${campaign()?`<select aria-label="Campaign" id="series">${[['all','All history'],['current','Current campaign'],['archive','Earlier runs']].map(([k,v])=>opt(k,v,series)).join('')}</select>`:''}
  <select aria-label="Source" id="source">${[['all','All sources'],['arran','Arran'],['batch','AWS Paris']].map(([k,v])=>opt(k,v,source)).join('')}</select>
  <select aria-label="Status" id="filter">${[['all','All runs'],['active','In progress'],['trained','Finished training'],['results','With results'],['partial','Incomplete']].map(([k,v])=>opt(k,v,filter)).join('')}</select>
  </div></div><div id="table">${runTable()}</div></section>
@@ -1116,25 +1248,24 @@ function comparePage(){
  <tbody>${keys.map(k=>`<tr><td>${metricLabel(k)}</td>${rs.map(r=>`<td>${num(r.summary[k],k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:noResults('Add runs to start comparing.')}`;
 }
 const predictorRun=id=>/^[OJ]-(SEQJEPA|SEN)-s\d+$/.test(id);
-const sheetIds=Object.keys(paperSheets);
-const inSection=section=>sheetIds.filter(id=>paperSheets[id].section===section);
-const sheetLabel=id=>(paperSheets[id].reference?id+' · ':'')+paperSheets[id].title;
+const inSection=section=>Object.keys(sheets).filter(id=>sheets[id].section===section);
+const sheetLabel=id=>(sheets[id].reference?id+' · ':'')+sheets[id].title;
 const sourceName=sheet=>sheet.section==='ICCV'?'ICCV 2025':'arXiv preprint';
 function paperData(){
- const sheet=paperSheets[paperView];
- const {values}=evaluateSheet(sheet,rows,extras);
+ const sheet=sheets[paperView];
+ const {values}=evaluateSheet(sheet,paperRuns(),extras);
  const published=sheet.reference?.rows||[];
  return [['Source',...sheet.headers],
    ...published.map(row=>[sourceName(sheet),...row]),
-   ...values.map(row=>['Campaign',...row])];
+   ...values.map((row,i)=>[sheet.rowSources?.[i]||'Campaign',...row])];
 }
 
 function paperPage(){
- const sheet=paperSheets[paperView],ref=sheet.reference;
- const {values,runs,conflict,tag}=evaluateSheet(sheet,rows,extras);
+ const sheet=sheets[paperView],ref=sheet.reference;
+ const {values,runs,conflict,tag}=evaluateSheet(sheet,paperRuns(),extras);
  // Method matrices label metrics by row. The epoch tables name one metric in the title.
  const metricColumn=sheet.headers.indexOf('Metric');
- const byEpoch=sheet.milestones&&metricColumn<0;
+ const byEpoch=!campaign()&&sheet.milestones&&metricColumn<0;
  const fieldGoal=fields=>{
    const f=fields.find(cell=>cell?.plan);
    if(!f)return null;
@@ -1143,19 +1274,21 @@ function paperPage(){
    return f.deltaOnly&&g===zero?null:g;
  };
  const rowGoals=metricColumn<0?[]:sheet.rows.map(fieldGoal);
- const colGoals=metricColumn>=0?[]:sheet.headers.map((_,j)=>fieldGoal(sheet.rows.map(row=>row[j])));
+ const colGoals=sheet.goals?sheet.goals.map(g=>({max:higher,min:lower,zero})[g]):metricColumn>=0?[]:sheet.headers.map((_,j)=>fieldGoal(sheet.rows.map(row=>row[j])));
  const titleGoal=byEpoch?colGoals.find(Boolean):null;
  const group=inSection(sheet.section),pos=group.indexOf(paperView);
- const sections={ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
- const methods={'1':'backbone','2':'backbone','3':'projector','4':'retrieval',
+ const sections=campaign()?{Main:'Main',Supplement:'Supplement',Studies:'Studies'}:{ICCV:'ICCV 2025',Preprint:'Preprint',Experiments:'Experiments'};
+ const methods=!campaign()&&{'1':'backbone','2':'backbone','3':'projector','4':'retrieval',
    'A.5':'curves','A.6':'curves','A.7':'curves','A.8':'curves'}[paperView];
- const needed=sheetPlans(sheet).size;
+ const linkedPlans=sheetPlans(sheet),needed=linkedPlans.size;
  const cells=sheet.rows.flatMap((row,i)=>row.flatMap((field,j)=>field?.plan?[values[i][j]]:[]));
+ const dependencies=campaign()?paperRuns().filter(r=>linkedPlans.has(r.plan_id)):runs;
  const measured=cells.filter(v=>v&&!v.includes('Conflict')).length;
+ const heading=campaign()?(cells.length?`${measured} of ${cells.length} linked results recorded`:'Manuscript results'):null;
  const complete=new Set(runs.filter(r=>r.paper_ready===true&&r.progress.epoch===r.progress.target).map(r=>r.plan_id)).size;
  const multi=sheet.rows.some(row=>row.some(f=>f?.plan?.endsWith('-s*')));
  const loading=sheet.milestones&&runs.some(r=>!extras(r));
- const stats=multi?'Each cell shows the mean and seed count. Sample SD appears from two seeds.':'';
+ const stats=multi&&!campaign()?'Each cell shows the mean and seed count. Sample SD appears from two seeds.':'';
  const change=(id,label,attrs='')=>btn('paperView',esc(label),`data-value="${esc(id)}" ${attrs}`);
  const toolbar=Object.entries(sections).map(([section,label])=>{
    const ids=inSection(section),selected=section===sheet.section;
@@ -1170,19 +1303,21 @@ function paperPage(){
      return `<tr class="${sep?'sep-row':''}">`+row.map((v,j)=>{
        const field=live&&sheet.rows[i][j];
        const hint=field?.plan ? planIds(field.plan).join(', ')+' · '+field.metric+
-         (field.epoch?' · epoch '+field.epoch:'')+(v===''?(field.plan.endsWith('-s*')?' · 0/3 seeds':' · No measurement yet'):''):'';
+         (field.epoch?' · epoch '+field.epoch:'')+(v===''?(field.plan.endsWith('-s*')?' · Waiting for seed reports':' · No measurement yet'):''):'';
        const cell=j===0?'th':'td';
        const attrs=j===0?'scope="row"':v===''?'aria-label="No measurement yet"':'';
        const type=live&&sheet.headers[j]==='SEP'?'sep-column':v==='–'?'dim':'';
+       const source=live&&j===0&&sheet.rowSources?.[i];
+       const credit=source?`<small class="credit">${esc(source)}</small>`:'';
        const text=esc(v).replace(/( \([123]\/3\))/g,'<span class="seeds">$1</span>');
        const direction=live&&j===metricColumn?badge(rowGoals[i]):'';
-       return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}${direction}</${cell}>`;
+       return `<${cell} ${attrs} class="${type}" title="${esc(hint)}">${text}${direction}${credit}</${cell}>`;
      }).join('')+'</tr>';
    }).join('');
  }
  const prefix=sheet.section==='ICCV'?'Table '+paperView:paperView;
  return `<div class="heading row"><div><h1>Paper tables</h1>
- <p>Published references and completed measurements from Arran and AWS Paris.</p></div>
+ <p>${campaign()?'Manuscript results and verified evaluations from Arran and Paris.':'Published references and completed measurements from Arran and AWS Paris.'}</p></div>
  <div class="flex">${exportButton('csv','CSV')}${exportButton('md','Markdown')}${exportButton('tex',icon('download')+'LaTeX',true)}</div></div>
  <div class="sheet-picker row">
  <div class="seg">${toolbar}</div>
@@ -1199,16 +1334,16 @@ function paperPage(){
  ${conflict?'<p role="alert" class="conflict">Duplicate seed records share a protocol. Check the source runs before using these cells.</p>':''}
  ${loading?'<p role="status">Waiting for the checkpoint reports. Refresh if a report is unavailable.</p>':''}</div>
  <div class="tablewrap" tabindex="0" role="region" aria-label="${esc(sheet.title)}">
- <table aria-label="${esc(sheetLabel(paperView))}"><thead><tr>${sheet.headers.map((k,j)=>`<th scope="col">${esc(k)}${byEpoch?'':badge(colGoals[j])}</th>`).join('')}</tr></thead>
+ <table aria-label="${esc(sheetLabel(paperView))}"><thead><tr>${sheet.headers.map((k,j)=>`<th scope="col">${esc(sheet.goals?k.replace(/ (↑|↓|→ 0)$/,''):k)}${byEpoch?'':badge(colGoals[j])}</th>`).join('')}</tr></thead>
  ${ref?`<tbody>${groupLabel(sourceName(sheet)+' · Published')}${lines(ref.rows,false)}</tbody>`:''}
- ${values.length?`<tbody class="campaign">${groupLabel('Campaign · '+complete+' of '+needed+' final run reports · '+measured+' of '+cells.length+' cells measured')}${lines(values,true)}</tbody>`:''}
+ ${values.length?`<tbody class="campaign">${groupLabel(heading||'Campaign · '+complete+' of '+needed+' final run reports · '+measured+' of '+cells.length+' cells measured')}${lines(values,true)}</tbody>`:''}
  </table></div>
- ${values.length?`<div class="foot row"><div>${stats} Blank cells await measurements. A dash marks an inapplicable result.
+ ${values.length?`<div class="foot row"><div>${stats} Blank cells await measurements. A dash marks unavailable or inapplicable results.
  ${runs.length?'Different protocols stay separate.':''}</div>${methods?change(methods,'View method columns'):''}</div>`:''}
  </section>
- ${!runs.length?'':`<details class="surface sources"><summary>Source runs · ${runs.length}</summary>
- ${runs.map(r=>`<div class="row foot"><button class="link" data-open="${esc(key(r))}">${esc(r.plan_id)} · ${esc(src(r))}</button>
- <span>${tag(r.protocol)} · ${esc(r.protocol)}</span></div>`).join('')}</details>`}`;
+ ${!dependencies.length?'':`<details class="surface sources"><summary>Source runs · ${dependencies.length}</summary>
+ ${dependencies.map(r=>`<div class="row foot"><button class="link" data-open="${esc(key(r))}">${esc(r.plan_id)} · ${esc(src(r))}</button>
+ ${campaign()?pill(r):''}<span>${runs.includes(r)?tag(r.protocol)+' · ':''}${esc(r.protocol)}</span></div>`).join('')}</details>`}`;
 }
 function render(){
  const prev=tab==='paper'?page.querySelector('.paper'):null;
@@ -1217,7 +1352,7 @@ function render(){
  const focus=document.activeElement=== $('find')?$('find').selectionStart:null;
  plots.clear();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- page.innerHTML=tab==='runs'?runPage():tab==='compare'?comparePage():paperPage();
+ page.innerHTML=tab==='queue'?queuePage():tab==='runs'?runPage():tab==='compare'?comparePage():paperPage();
  if(prev?.dataset.sheet===paperView&&tab==='paper'){
    if(left)page.querySelector('.tablewrap').scrollLeft=left;
    const sources=page.querySelector('.sources');
@@ -1237,10 +1372,11 @@ function renderDetail(){
  <div class="metricline">${metric('Epoch',nice(r.progress.epoch)+' <span>/ '+nice(r.progress.target)+'</span>')}${metric('Progress',(100*percentDone(r)).toFixed(1)+'%')}${metric(metricLabel('seconds_per_epoch','Time per epoch'),r.progress.seconds_per_epoch?Math.round(r.progress.seconds_per_epoch)+'s':'—')}</div>${track(percentDone(r),colors[0])}
  <p class="break">${esc([r.plan_id,r.protocol,r.metadata?.model].filter(Boolean).join(' · '))}</p>
  <p>Paper ready · ${r.paper_ready===true?'Yes':'Pending'} &nbsp; Archive · ${r.archive_complete===true?'Complete':'Pending'}</p>
+ ${d?.missing_epochs?.length?'<p>Pending evaluation epochs · '+esc(d.missing_epochs.join(', '))+'</p>':''}
  <div class="actions" style="margin-top:18px">${btn('inCompare',chosen.has(detailId)?'Remove from comparison':'Add to comparison')}${btn('json',icon('download')+'metrics.json',d?'':'disabled')}</div>
  ${history?`<h3 class="row">Training ${combo('detailMetric',onlineKeys,detailMetric)}</h3>${linePlot([[r,colors[0]]],detailMetric,true)}<p>Online training metrics. Recorded at epoch ${esc(r.latest?.epoch)}.</p>${fields(Object.fromEntries(Object.entries(r.latest||{}).filter(([k])=>k!=='epoch')))}`:''}
  <h3>Final measurements</h3>${Object.keys(r.summary).length?legend(Object.keys(r.summary).map(goal))+fields(r.summary):'<p>No final measurements recorded.</p>'}
- ${d?.checkpoints?.length?'<h3>Checkpoint evaluations</h3>'+d.checkpoints.map(c=>`<details><summary>Epoch ${esc(c.epoch)} · ${esc(c.status)}</summary>${fields(c.summary)}</details>`).join(''):''}
+ ${d?.checkpoints?.length?'<h3>Checkpoint evaluations</h3>'+d.checkpoints.map(c=>`<details><summary>Epoch ${esc(c.epoch)}${c.stages?.includes('curve')?' · Top-1 and rotation R²':''} · ${esc(c.status)}</summary>${fields(c.summary)}</details>`).join(''):''}
  ${archived.length?`<h3>Archived evaluations</h3><p>Original units and protocols. Excluded from paper aggregation.</p>${archived.map(a=>`<details><summary>Epoch ${esc(a.epoch??'unknown')} · ${esc(a.validation_objects??'unknown')} objects ${a.partial?'· partial':''}</summary>${fields(a.scores)}</details>`).join('')}`:''}
  ${d?'':'<p>Loading detailed report…</p>'}`;
  drawer.scrollTop=scroll;
@@ -1263,16 +1399,28 @@ function exportData(kind){
  }
  const symbols={'±':'\\pm','²':'^2','°':'^{\\circ}','π':'\\pi','θ':'\\theta','ϕ':'\\phi',
    '↑':'\\uparrow','↓':'\\downarrow','Δ':'\\Delta','−':'-','†':'\\dagger','×':'\\times',
-   '✓':'\\surd','·':'\\cdot','–':'-','—':'-'};
+   'ρ':'\\rho','→':'\\to','≤':'\\leq','w₁₀':'w_{10}','w₅₀':'w_{50}','w₉₀':'w_{90}','✓':'\\surd','·':'\\cdot','–':'-','—':'-'};
  const latex=s=>String(s).replace(/[&%$#_{}]/g,'\\$&')
-   .replace(/[±²°πθϕ↑↓Δ−†×✓·–—]/g,c=>'$'+symbols[c]+'$');
+   .replace(/w[₁₅₉]₀|[ρ→≤±²°πθϕ↑↓Δ−†×✓·–—]/g,c=>'$'+symbols[c]+'$');
  download(name,['\\begin{tabular}{l'+'r'.repeat(table[0].length-1)+'}','\\hline',...table.map((row,i)=>row.map(latex).join(' & ')+' \\\\'+(i===0?'\n\\hline':'')),'\\hline','\\end{tabular}',''].join('\n'),'text/plain');
 }
 
 
+// Revision messages drive normal refreshes. A visible, signed-in campaign
+// also checks the index after three minutes of silence, including when push
+// has stopped. Share liveFeed's read queue so responses cannot race.
+let recoveryTimer;
+function scheduleRecovery(){
+ clearTimeout(recoveryTimer);
+ if(!gated||!authorization||!campaign()||document.hidden)return;
+ recoveryTimer=setTimeout(()=>{
+   if(!document.hidden&&authorization&&campaign())session?.wake();
+ },180000);
+}
 function lock(message=''){
+ if(gated)clearTimeout(recoveryTimer);
  generation++; session?.close();session=null;authorization=''; etag=''; rows=[]; cache.clear(); chosen.clear();plots.clear();
- pending.clear();nextRead=0;
+ pending.clear();nextRead=0;selectSheets(null);
  $('disconnected').hidden=true;$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;
  $('notice').textContent='';$('stamp').textContent='';search='';
  detailId='';drawer.close();document.body.append($('tip'));drawer.innerHTML='';page.innerHTML='';$('tip').hidden=true;$('tip').textContent='';
@@ -1329,9 +1477,9 @@ async function loadDetail(r){
 function warn(){if(!$('board').hidden)$('notice').textContent='Some data could not be refreshed. Showing the last verified measurements.';}
 async function getVisible(){
  const id=generation;
- const sheet=paperSheets[paperView];
- const curves=new Set(tab==='paper'&&sheet.milestones?studyRuns(sheet,rows):[]);
- const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r))||(tab==='compare'&&chosen.has(key(r)))||curves.has(r));
+ const sheet=sheets[paperView];
+ const curves=new Set(tab==='paper'&&sheet.milestones?studyRuns(sheet,paperRuns()):[]);
+ const list=rows.filter(r=>key(r)===detailId||(tab==='runs'&&active(r)&&(!campaign()||inCampaign(r)))||(tab==='compare'&&chosen.has(key(r)))||curves.has(r));
  const res=await Promise.allSettled(list.map(loadDetail));
  if(id!==generation)return;
  if(res.some(r=>r.status==='rejected'))warn();
@@ -1348,7 +1496,7 @@ async function refresh(){
        if(!/^(arran|batch)\/[A-Za-z0-9][A-Za-z0-9._-]{0,219}$/.test(k)||key(r)!==k||r.path!==k+'/metrics.json')throw Error('Invalid index');
        return r;
      });
-     rows=next;etag=data.tag;
+     rows=next;etag=data.tag;selectSheets(data.content.sep_tables);
    }
    $('notice').textContent=''; $('board').hidden=false; $('gate').hidden=true;$('loading').hidden=true;
    $('stamp').textContent='Synced '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -1361,12 +1509,12 @@ async function refresh(){
      else if($('board').hidden)$('loading').textContent='The local feed is unavailable. Check the publisher and reload.';
      else warn();
    }
- }finally{if(id===generation){$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}}
+ }finally{if(id===generation){if(gated)scheduleRecovery();$('refresh').disabled=false;$('signIn').querySelector('button').disabled=false;}}
 }
 function navigate(next){
  if(next==='compare'&&!chosen.size){
-   const ranked=rows.filter(r=>trained(r)&&r.summary.retrieval_val_mrr!=null).sort((a,b)=>b.summary.retrieval_val_mrr-a.summary.retrieval_val_mrr);
-   const initial=ranked.length>=2?ranked:rows.filter(active);
+   const ranked=paperRuns().filter(r=>trained(r)&&r.summary.retrieval_val_mrr!=null).sort((a,b)=>b.summary.retrieval_val_mrr-a.summary.retrieval_val_mrr);
+   const initial=ranked.length>=2?ranked:paperRuns().filter(active);
    initial.slice(0,3).forEach(r=>chosen.add(key(r)));
  }
  tab=next;window.scrollTo(0,0);render();getVisible();
@@ -1391,6 +1539,7 @@ document.addEventListener('click',event=>{
    case 'compare':navigate('compare');return;
    case 'remove':chosen.delete(value);break;
    case 'clear':chosen.clear();break;
+   case 'tableLink':paperView=value;navigate('paper');return;
    case 'paperView':paperView=value;getVisible();break;
    case 'csv':case 'tex':case 'md':exportData(act);return;
    default:return;
@@ -1404,6 +1553,9 @@ document.addEventListener('change',e=>{
    pick(el.dataset.select);
  }else switch(el.id){
     case 'report':paperView=el.value;getVisible();break;
+    case 'series':series=el.value;offset=0;break;
+    case 'queue-state':queueState=el.value;break;
+    case 'queue-site':queueSite=el.value;break;
     case 'source':source=el.value;offset=0;break;
     case 'filter':filter=el.value;offset=0;break;
     case 'add':if(el.value)chosen.add(el.value);getVisible();break;
@@ -1457,6 +1609,10 @@ $('signIn').addEventListener('submit',e=>{
 const wake=()=>gated?session?.wake():refresh();
 $('logout').onclick=()=>lock();$('refresh').onclick=wake;$('reconnect').onclick=wake;
 window.addEventListener('pagehide',()=>{if(gated)lock();});
+if(gated)document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)clearTimeout(recoveryTimer);
+ else if(authorization&&campaign()){scheduleRecovery();wake();}
+});
 window.addEventListener('focus',wake);
 window.addEventListener('online',wake);
 if(gated)lock();else refresh();
